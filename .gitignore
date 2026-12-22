@@ -1,0 +1,45 @@
+# 本机环境、凭据和编译产物
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+build/
+*.o
+*.exe
+*.log
+*.db
+*.sqlite*
+*.mdf
+*.ldf
+
+# 原始数据、课程材料和本地打包文件
+ml-100k/
+*.zip
+*.docx
+*.pptx
+*.pdf
+/代码评审与改进建议.md
+/out/历史归档/
+/out/05_项目解析与源码导读.html
+/out/数据库实验/data/
+
+# 只跟踪演示页面和默认控制台依赖的固定批次文件。
+/out/数据库实验/results_*/
+/out/数据库实验/results/*
+!/out/数据库实验/results/*.png
+/out/数据库实验/runs/*
+!/out/数据库实验/runs/review6_20261219_174154/
+/out/数据库实验/runs/review6_20261219_174154/*
+!/out/数据库实验/runs/review6_20261219_174154/verification.json
+!/out/数据库实验/runs/review6_20261219_174154/stage2/
+!/out/数据库实验/runs/review6_20261219_174154/charts/
+!/out/数据库实验/runs/review6_20261219_174154/baseline/
+/out/数据库实验/runs/review6_20261219_174154/baseline/*
+!/out/数据库实验/runs/review6_20261219_174154/baseline/*.html
+!/out/数据库实验/runs/review6_20261219_174154/baseline/*.png
+!/out/数据库实验/runs/review6_20261219_174154/baseline/summary.js

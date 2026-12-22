@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>映单 · 电影评分检索与推荐</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.65 "Microsoft YaHei",sans-serif;color:#17344a;background:#f4f6f5}
+nav{background:#102c42;color:white}nav>div,main{max-width:1300px;margin:auto;padding:0 4%}
+nav>div,.bar,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav>div{min-height:74px}strong.logo{letter-spacing:4px;font-size:23px;color:#ffcc81;margin-right:14px}
+button,input,select,.upload{font:inherit;border-radius:7px;padding:7px 12px;border:1px solid #cfdbde;background:white;color:#17344a}
+button,.upload,summary,select{cursor:pointer}button:hover,.upload:hover{filter:brightness(.94)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffba58}
+nav button{color:#d4e4ef;border:0;background:none}nav button.on{color:white;border-bottom:2px solid #ffbd69;border-radius:0}
+.upload{background:transparent;color:#daebf3;border-color:#648397;font-size:14px;margin-left:auto}
+main{padding-top:30px;padding-bottom:50px}h1,h2,p{margin:0}h1{font-size:29px;letter-spacing:1px}h2{font-size:19px}
+p,small{color:#516b7a}small{font-size:13px}.bar{justify-content:space-between}.action{background:#0c6b63;color:white;border-color:#0c6b63}
+#note{background:#e3efeb;color:#165d58;padding:10px 15px;margin:21px 0;border-left:4px solid #15857a}
+.grid{display:grid;grid-template-columns:1fr 1.05fr 1.35fr;gap:18px;align-items:start}article{background:white;border:1px solid #dae3e4;border-radius:13px;overflow:hidden}
+header{padding:18px 18px 12px;min-height:97px;border-bottom:1px solid #e5ebed}header p{font-size:13px;margin-top:5px}
+#uid{width:80px}.searchbar{display:flex;gap:6px;margin:11px 0 4px}.searchbar>*{font-size:14px;padding:7px 8px}
+#search{min-width:0;flex:1}
+.row{padding:11px 16px;flex-wrap:nowrap;border-bottom:1px solid #edf0f1;min-height:68px}.row:last-child{border:0}
+.row>div{flex:1;min-width:0;overflow-wrap:anywhere}.row b{display:block;line-height:1.4;font-size:15px}.row em{font-style:normal;font-weight:bold;color:#718592;font-size:14px;font-variant-numeric:tabular-nums}
+.row:nth-child(-n+3) em{color:#bd5327}.row select{padding:4px 6px;color:#0d695f;font-weight:bold}
+.green{color:#086c65}.orange{color:#af4823}#history{max-height:618px;overflow:auto}
+#results article{margin:18px 0;padding:22px}#results img{display:block;width:100%;max-width:970px;margin:auto}
+#results .grid{grid-template-columns:1fr 1fr}a{color:#0c6b63}footer{padding-top:20px;color:#516b7a;font-size:13px}label{display:inline-block}
+@media(max-width:940px){.grid,#results .grid{grid-template-columns:1fr}#history{max-height:310px}nav>div{padding:12px 4%}.upload{margin-left:0}}
+</style>
+<nav><div><strong class="logo">映单</strong><button class="on" id="play">评分与推荐</button><button id="stats">实验结果</button><label class="upload">导入 ml-100k.zip<input id="file" type="file" accept=".zip" hidden></label></div></nav>
+<main>
+<section id="main">
+<div class="bar"><div><h1>电影评分与前十推荐</h1><p id="source"></p></div>
+<form class="row" style="border:none;flex-wrap:wrap;padding:0"><label>用户编号 <input id="uid" type="number" value="1" min="1" required></label>
+<button class="action">查询</button><button type="button" id="reset">恢复评分</button></form></div>
+<div id="note" role="status"></div>
+<div class="grid">
+<article><header><div class="bar"><h2 id="who">评分历史</h2><select id="threshold" aria-label="最低评分"><option value="1">全部</option><option value="4">4 分及以上</option><option value="5">仅 5 分</option></select></div>
+<div class="searchbar">
+<select id="searchMode" aria-label="检索方式">
+<option value="auto">自动</option><option value="id">编号</option><option value="title">片名</option>
+</select>
+<input id="search" type="search" placeholder="纯数字查编号，其余查片名" aria-label="查找评分">
+</div><small id="count" aria-live="polite"></small></header><div id="history"></div></article>
+<article><header><h2 class="orange">热门榜</h2><p>按全体用户给出 4～5 分的次数排序。</p></header><div id="pop"></div></article>
+<article><header><h2 class="green">为你推荐</h2><p>ItemCF 从喜欢的每部电影取 10 个近邻。下方标出贡献最大的影片。</p></header><div id="cf"></div></article>
+</div>
+<footer>两份榜单都排除已评分电影。改分只影响本页内存，刷新即恢复离线样例。可从 <a href="https://grouplens.org/datasets/movielens/100k/" target="_blank" rel="noopener">GroupLens</a> 下载官方压缩包后直接导入，全程在本机计算。</footer>
+</section>
+<section id="results" hidden><h1>MovieLens 100K 实测结果</h1><p>以下为固定实验记录。上方演示的改分不会影响历史结果。</p>
+<div class="grid"><article><h2>前十推荐的召回率<span id="gain">提高了 8.39</span> 个百分点</h2><img src="./test.png" alt="两种算法的准确率及召回率"><p><span id="users">934</span> 名有效用户中，<span id="better">409</span> 人命中更多，<span id="equal">408</span> 人持平，<span id="worse">117</span> 人命中更少。</p></article>
+<article><h2>验证集选出 <span id="best">10</span> 个近邻</h2><img src="./validation.png" alt="验证集调参"><p>对每位用户留出约两成训练评分调参。最终只用官方测试集评价选定方案。</p></article></div>
+<article><h2>哈希表加快精确查询和更新，全量筛选仍需遍历</h2><p>同机<span id="trials">五</span>轮中位数。左列使用对数轴，所有时间均为整批操作的耗时。</p><img src="./timing.png" alt="四项计时"></article>
+<article><h2>十万条记录的存储开销<span id="memory">增加约 58.3%</span></h2><img src="./memory.png" alt="结构空间"><p>按实际容量计算记录、节点与桶数组，不含运行库及临时变量。</p></article></section>
+</main>
+<script src="./summary.js"></script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+// 早期实验没有摘要文件，使用页面原始数值。重跑后按批次加载，不受交互改分影响。
+function showSnapshot(s){
+ if(!s)return;
+ for(const key of ['users','better','equal','worse','best','trials'])el(key).textContent=s[key];
+ el('gain').textContent=(s.recall<0?'降低了 ':'提高了 ')+Math.abs(s.recall).toFixed(2);
+ el('memory').textContent=(s.memory<0?'减少约 ':'增加约 ')+Math.abs(s.memory).toFixed(1)+'%';
+ el('results').dataset.batch=s.batch;
+ for(const img of el('results').querySelectorAll('img'))img.src+='?batch='+s.batch;
+}
+showSnapshot(window.movieLabResults);
+let titles,rows,initial,user=1,real=false,last=[],statsCache;
+function sample(){
+ const names='夜航 极昼 雨巷 千年钟 暗河 潮生 星门之后 小满 寻鲸 北山车站 海底信标 流云 港口来信 山野食堂 月球档案 橘子灯塔 归雁 城南旧影 雾中来客 三月晴天 银河慢车 晨间电台 纸飞机 无人岛旅行 午夜图书馆 林间散步 逆光追逐 风暴眼 红砖往事 星环计划 追风少年 雨夜谜踪 漫长的夏天 琥珀森林 十一号月台 海风吹来'.split(' ');
+ let data=[[1,1,5],[1,2,4],[1,3,2],[1,4,3],[1,5,5],[1,6,2]];
+ let seed=42;
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ for(let u=2;u<=72;u++)for(let m=1;m<=names.length;m++){
+   const same=(m%4)===(u%4);
+   if(rand()<(same?.78:.20))data.push([u,m,same?4+Math.floor(rand()*2):1+Math.floor(rand()*5)]);
+ }
+ load(['',...names],data,false);
+}
+function load(names,data,full){
+ titles=names;initial=data;real=full;
+ el('source').textContent=(real?'MovieLens 100K 全量演示':'离线教学样例（自制数据）')+'　'+(names.length-1)+' 部电影　'+data.length.toLocaleString()+' 条评分';
+ user=1;el('uid').value=1;reset();
+}
+function reset(){
+ rows=new Map();
+ for(const [u,m,r] of initial){if(!rows.has(u))rows.set(u,new Map());rows.get(u).set(m,r)}
+ statsCache=buildStats();
+ el('uid').max=Math.max(...rows.keys());last=[];clearFilter();render();
+ el('note').textContent=real?'已载入完整数据。可按电影编号查询并改分。这里使用全量历史，实验结果页使用独立测试集。':'试一试　把用户 1 对《夜航》的评分从 5 分改为 2 分，观察右侧榜单和推荐依据的变化。';
+}
+function buildStats(){
+ const votes=new Int32Array(titles.length),fans=Array.from({length:titles.length},()=>new Set());
+ for(const hist of rows.values())for(const [i,r] of hist)if(r>=4){votes[i]++;fans[i].add(hist)}
+ return {votes,fans};
+}
+function editRating(h,m,r){
+ if(!h.has(m)||!Number.isInteger(r)||r<1||r>5)throw new RangeError();
+ if((h.get(m)>=4)!==(r>=4)){
+   const fans=statsCache.fans[m];
+   if(r>=4)fans.add(h);else fans.delete(h);
+   statsCache.votes[m]=fans.size;
+ }
+ h.set(m,r);
+}
+function rank({votes,fans}=statsCache){
+ const n=titles.length,h=rows.get(user),liked=[...h.keys()].filter(i=>h.get(i)>=4);
+ const ids=Array.from({length:n-1},(_,i)=>i+1);
+ const hot=ids.filter(j=>!h.has(j)).sort((i,j)=>votes[j]-votes[i]||i-j);
+ const scores=new Float64Array(n),best=new Float64Array(n),why=new Int32Array(n);
+ for(const i of liked){
+   const sim=new Float64Array(n);
+   for(const hist of fans[i])for(const [j,r] of hist)if(i!==j&&r>=4)sim[j]++;
+   const nbr=ids.filter(j=>sim[j]>0);
+   for(const j of nbr)sim[j]/=Math.sqrt(votes[i]*votes[j]);
+   nbr.sort((a,b)=>sim[b]-sim[a]||a-b);
+   for(const j of nbr.slice(0,10)){
+     scores[j]+=sim[j];if(sim[j]>best[j]){best[j]=sim[j];why[j]=i}
+   }
+ }
+ const cf=hot.filter(i=>scores[i]>0).sort((i,j)=>scores[j]-scores[i]||i-j).slice(0,10);
+ for(const j of hot){if(cf.length===10)break;if(!cf.includes(j))cf.push(j)}
+ return {hot:hot.slice(0,10),cf,votes,scores,why};
+}
+function node(tag,text,cls=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
+function line(m,desc,number){
+ const d=node('div','','row'),info=node('div','');
+ if(number)d.append(node('em',String(number).padStart(2,'0')));
+ info.append(node('b',titles[m]),node('small',desc));d.append(info);return d
+}
+function historyList(){
+ let q=el('search').value.trim().toLowerCase(),box=el('history'),h=rows.get(user),pos=box.scrollTop;box.replaceChildren();
+ const mode=el('searchMode').value;
+ const numeric=/^[0-9]+$/.test(q);
+ const byId=mode==='id'||(mode==='auto'&&numeric);
+ for(const [m,r] of [...h].sort((a,b)=>a[0]-b[0])){
+   if(r<+el('threshold').value)continue;
+   if(q && !(byId ? numeric && Number(q)===m : titles[m].toLowerCase().includes(q)))continue;
+   let row=line(m,'编号 '+m),s=node('select','');s.setAttribute('aria-label',titles[m]+' 评分');
+   for(let i=1;i<=5;i++)s.add(new Option(i+' 分',i,false,i===r));
+   s.onchange=()=>{editRating(h,m,+s.value);render('《'+titles[m]+'》从 '+r+' 分改为 '+s.value+' 分。')};
+   row.append(s);box.append(row)
+ }
+ el('count').textContent='显示 '+box.childElementCount+' / '+h.size+' 条评分';
+ if(!box.childElementCount)box.append(node('p','没有匹配项，请调整条件。','row'));
+ box.scrollTop=pos
+}
+function render(msg){
+ el('who').textContent='用户 '+user;historyList();
+ const {hot,cf,votes,scores,why}=rank();
+ el('pop').replaceChildren(...hot.map((m,k)=>line(m,votes[m]+' 次高分',k+1)));
+ el('cf').replaceChildren(...cf.map((m,k)=>line(m,why[m]?scores[m].toFixed(3)+'　因为喜欢《'+titles[why[m]]+'》':'热门补充',k+1)));
+ if(msg)el('note').textContent=msg+' 个性化榜有 '+cf.filter((m,k)=>last[k]!==m).length+' 个排名位置变化，新增 '+cf.filter(m=>!last.includes(m)).length+' 部。';
+ last=cf
+}
+const hints={auto:'纯数字查编号，其余查片名',id:'输入完整电影编号',title:'输入片名或年份'};
+function clearFilter(){
+ el('search').value='';el('searchMode').value='auto';el('search').placeholder=hints.auto;
+ el('threshold').value='1';el('history').scrollTop=0
+}
+document.querySelector('form').onsubmit=e=>{
+ e.preventDefault();const v=Number(el('uid').value);if(!rows.has(v)){el('note').textContent='没有找到该用户';return}
+ user=v;clearFilter();render();el('note').textContent='已加载用户 '+v+' 的记录。调整任一评分即可重新推荐。'
+};
+function applyFilter(){el('history').scrollTop=0;historyList()}
+el('searchMode').onchange=()=>{el('search').placeholder=hints[el('searchMode').value];applyFilter()};
+el('threshold').onchange=applyFilter;el('search').oninput=applyFilter;el('reset').onclick=reset;
+function tab(b){el('results').hidden=!b;el('main').hidden=b;el('play').classList.toggle('on',!b);el('stats').classList.toggle('on',b)}
+el('stats').onclick=()=>tab(true);el('play').onclick=()=>tab(false);
+// 仅在摘要匹配时，从官方压缩包的中央目录读取两份数据，不写磁盘。
+async function importZip(f){
+ if(f.size>6000000)throw Error('文件过大');
+ const buf=await f.arrayBuffer(),v=new DataView(buf);
+ const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),b=>b.toString(16).padStart(2,'0')).join('');
+ if(sha!=='50d2a982c66986937beb9ffb3aa76efe955bf3d5c6b761f4e3a7cd717c6a3229')throw Error('文件校验失败，请使用 GroupLens 原始 ml-100k.zip');
+ const u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
+ let e=buf.byteLength-22;while(e>0&&u32(e)!==0x06054b50)e--;
+ let pos=u32(e+16),data={};
+ for(let k=0;k<u16(e+10);k++){
+   let size=u32(pos+20),len=u16(pos+28),start=u32(pos+42);
+   let name=new TextDecoder().decode(buf.slice(pos+46,pos+46+len));
+   if(name==='ml-100k/u.item'||name==='ml-100k/u.data'){
+     start+=30+u16(start+26)+u16(start+28);
+     let stream=new Blob([buf.slice(start,start+size)]).stream();
+     if(u16(pos+10)===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));
+     data[name]=new TextDecoder('windows-1252').decode(await new Response(stream).arrayBuffer()).trim().split(/\r?\n/)
+   }
+   pos+=46+len+u16(pos+30)+u16(pos+32)
+ }
+ let names=[''];for(const row of data['ml-100k/u.item']){let [i,t]=row.split('|');names[+i]=t}
+ load(names,data['ml-100k/u.data'].map(row=>row.split('\t').slice(0,3).map(Number)),true)
+}
+el('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;tab(false);try{await importZip(f)}catch(err){el('note').textContent='导入失败。'+err.message+'。请用新版 Edge 或 Chrome。'}e.target.value=''};
+sample();
+</script></html>

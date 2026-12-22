@@ -1,0 +1,143 @@
+﻿电影评分检索与前 K 推荐    使用说明
+
+一、解压即用
+请先“全部解压”，保持 web、runs 和 results 三个文件夹与 01_双击演示.html 在一起。
+双击 01_双击演示.html，用新版 Edge 或 Chrome 打开。无需安装 Python、数据库或扩展。
+样例有 72 位用户、36 部自制电影和 904 条评分。正式实验的十万条评分来自 MovieLens。
+选择用户 1，把《夜航》从 5 分降到 2 分，右侧新增三部电影。点“恢复评分”撤销全部改动。
+可按编号或片名检索、筛出 4 分以上记录、切换用户。“自动”模式下，纯数字按电影编号查找。搜索年份或纯数字片名时，请切换到“片名”。
+打开“实验结果”，默认查看 ua 测试集、固定 L=10 的四模型指标。切换到“验证集选参”可查看各模型用 ua 验证集选出的近邻数。ub 沿用这组参数。
+在“C11 评分检索性能”中切换 1 万、5 万或 10 万条评分，比较独立与混合负载。时间是整组操作的中位数，常驻内存按 MiB 显示。展开图表后可点击放大。
+页末链接打开同批 C11 两结构、两模型基线。展开“初版历史记录”可查看原 C++ 五轮计时与初版推荐结果。演示改分不会改变离线评估。
+实验摘要缺失或内容不完整时，实验结果页会提示检查文件。仍可切回“评分与推荐”使用教学样例或导入原包。
+网页只在内存计算，既不上传数据也不依赖后台。刷新后重置。浏览器禁用脚本时请在允许本地网页的设备上打开。
+
+二、导入真实数据
+在 https://grouplens.org/datasets/movielens/100k/ 下载 ml-100k.zip。
+点击网页右上角“导入 ml-100k.zip”，选择原始压缩包，不需要解开。
+完整演示应显示 1,682 部电影、100,000 条评分。用户 1 有 272 条记录。
+网页按全量数据重新计算。独立评测保留测试集，所以结果会不同。
+请遵守 GroupLens 数据使用条件。打包前检查各批次的 data 目录，避免转发本机原始记录或 ml-100k.zip。
+数据说明 https://files.grouplens.org/datasets/movielens/ml-100k/README
+
+三、选择运行方式
+
+以下命令都在“数据库实验”目录执行。示例用 python，macOS 可改用 python3，Windows 也可指定虚拟环境里的 python.exe。
+只演示网页时，完成前两节即可。根目录网页从 web/official.js 读取正式批次摘要，从同批 charts 目录读取图表。初版图表保存在 results。新实验另存，根目录网页继续展示正式批次。
+
+只看正式实验时，无需原始评分、编译器或数据库。先按第四节准备 Python 环境，然后运行
+  python -B src/console.py --results-only
+选择 7 查看计时，8 查看评估，0 退出。可以搭配 --profile、--dataset、--method 或 --workload。只读模式与 --sql 不能同时使用。
+
+要查看个人评分、改分或重置，按第四节放好 ml-100k.zip，再运行
+  python -B src/console.py
+没有原包和本地评分时，控制台自动进入只读模式。若已有 data/movies.csv 或 data/ratings.csv，程序会优先核对这两个文件。文件不全、评分改动或摘要不匹配都会停止加载。可用 --results-only 只读实验记录。
+
+菜单 7 显示四种结构的耗时，菜单 8 显示四个模型的指标，菜单 9 恢复当前会话的评分，0 退出。
+默认方案 fixed10 为每部电影保留 10 个近邻。个性化推荐默认使用 ItemCF。改分只影响内存中的榜单，菜单 7、8 仍显示离线实测记录。
+查看验证集选参后的 ItemCF-IUF，在评估表中只显示 ub 划分
+  python -B src/console.py --profile selected --method ItemCF-IUF --dataset ub
+查看两模型基线，或只看混合负载的计时
+  python -B src/console.py --profile baseline
+  python -B src/console.py --workload mixed
+
+正式批次为 runs/review6_20261219_174154。各目录用途如下。
+  baseline    两种结构、两个模型的基线，含独立网页、图表和 C11 对照榜单
+  stage2      四种结构的独立与混合负载计时，四模型的 ua 与 ub 指标、选参和逐人结果
+  charts      四结构、四模型图表
+  stage3      SQLite 回读、控制台和浏览器测试记录
+控制台、独立绘图和第三阶段默认读取同一批的 stage2。基线模式和独立模型默认读取同一批的 baseline。
+新实验不会自动成为正式批次。--input 可指定成套批次的根目录，也可直接指定单次实验的输出目录。
+菜单 7 默认与菜单 8 同源。只有需要跨批次比较时才单独指定 --timings。历史 results、results_stage2 和 results_c11_optimized 仍供旧版对照及部分回归测试使用。
+
+四、准备运行环境
+
+使用本地官方 ml-100k.zip，放在 01_双击演示.html 旁边，或保留在项目根目录（数据库实验的上两级）。程序校验文件的 SHA-256。Python 完整交互可用原包或经校验的成套 CSV。独立模型、C11 交互、扩展实验和第三阶段复核需要本地原包。基线主程序缺少原包时会尝试联网读取。
+
+Python 基础环境
+建议使用 64 位 Python 3.11～3.14。requirements.txt 包含 NumPy 和 Matplotlib。SQLite 随 Python 使用。以下是新环境的可选配置命令，已有依赖可以直接使用。
+  python -m venv .venv
+Windows PowerShell
+  .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+macOS 或 Linux
+  .venv/bin/python -m pip install -r requirements.txt
+后续命令请使用安装了依赖的同一个 Python 解释器。
+
+C11 构建
+运行基线、四结构测试、第二阶段或 C11 交互时，需要支持 -std=c11 的 cc、Clang 或 GCC。Windows 可使用 MinGW-w64 GCC。CC 可指定编译器路径，值中不附加编译参数。
+src/run.py 根据 src/ratings.c、src/stores.c 和 src/stores.h 构建本机程序，缓存放在 .build/c11。源码或头文件变化时会重新编译。只查看已有评估记录不需要编译器。
+
+五、重新运行实验
+
+程序默认在 runs 下生成独立目录，结束时打印 PASS 和路径。--output 必须指向尚不存在的目录。下次重跑时更换示例目录名，并同步更新后续 --input。
+直接运行 C11 计时程序也会检查输入，拒绝覆盖已有计时表和 data/c_top.csv。推荐用 src/run.py 创建独立目录。
+新四模型批次的 run.json 记录 14 个文件的摘要，纯结构批次记录 5 个。控制台、绘图、独立模型和数据库复核都会检查相关清单。历史批次按原有清单和配套记录复核。发现文件损坏时，请恢复同一批次的完整副本或另存新实验。
+复现基线并核对 943 名用户的 C11 与 Python 热门榜
+  python -B src/run.py --output runs/demo_base
+  python -B src/model.py --input runs/demo_base --require-reference --output runs/demo_model
+新基线网页是 runs/demo_base/01_双击演示.html，读取同目录的摘要和图表。独立模型只借用 C11 榜单，重新从原包构造训练数据并计算推荐。
+独立模型也接受 --input 指向 data/c_top.csv。没有正式基线时，程序会寻找 runs 下唯一一份带清单和榜单的单次实验。存在多份时须指定输入。--require-reference 在缺少对照榜单时停止。显式输入错误或摘要不符时不会切换到其他批次。
+
+用同一组新结果完成四结构、四模型、绘图、控制台和数据库复核
+  python -B src/run.py --stage2 --output runs/demo_stage2
+  python -B src/charts.py --input runs/demo_stage2 --output runs/demo_charts
+  python -B src/console.py --input runs/demo_stage2
+  python -B src/run.py --stage3 --input runs/demo_stage2 --task database --output runs/demo_db
+--stage2 在 ua 验证集上选参，冻结参数后分别评估 ua、ub。fixed10 和 selected 是两套不同的实验方案。
+bench.csv 记录每轮计时，bench_summary.csv 记录中位数和四分位距。时间单位为毫秒，空间单位为字节。metrics.csv 是汇总指标，ua_users.csv、ub_users.csv 是逐人指标，两个 recommendations 明细文件包含排名和补位标记。
+执行上面的绘图命令后，双击 runs/demo_charts/01_双击演示.html 可查看这次实验的四模型与四结构结果。请将该网页与同目录的 summary.js 和 8 张 PNG 一起保留。导出页不依赖正式批次目录。
+只测四种数据结构可用 python -B src/run.py --structures。只有结构计时时，绘图程序只输出统计表和性能图。执行 python -B src/charts.py 可用正式批次数据另存图表和网页。
+
+C11 交互
+  python -B src/run.py --console indexed
+可将 indexed 替换为 array、sorted 或 hash。进入后依次输入
+  get 1 50
+  filter 1 4
+  set 1 50 2
+  top 1 10
+  quit
+get 返回分数或 0（未评分），filter 返回电影编号和分数，top 返回电影编号和高分次数。改分只在本次进程有效。
+
+六、第三阶段复核与自动化测试
+
+第三阶段默认使用内存 SQLite。--task 可重复指定，不指定时运行 database、console 和 browser 三项。只验证数据库和控制台时可执行
+  python -B src/run.py --stage3 --task database --task console
+run.json 列出任务状态和输入来源。database.json 和 batches.csv 用于核对回读结果。单项失败时保留其他任务的输出，请检查每项状态。
+
+浏览器自动化需要 Node.js 20 或更高版本、package.json 中的 Playwright 模块，以及本机 Chrome。手动双击网页不需要这些测试工具。
+  node --version
+  node -p "require.resolve('playwright')"
+若模块安装在项目外，设置 NODE_PATH 指向包含 playwright 的 node_modules 目录。需要为新环境配置模块时，可在项目目录执行 npm install --include=dev。可用 CHROME_PATH 指定已有浏览器可执行文件。
+  python -B src/run.py --stage3 --task browser
+  python -B -m unittest discover -s tests -v
+  python -B -O -m unittest discover -s tests -v
+检查测试末尾是否出现 skipped。缺少 Node.js 或 Playwright 时，单元测试会跳过网页用例，第三阶段的 browser 任务会报告失败。完整回归需要本地原包、正式批次和历史样本。上一级的 05、06、07 配套文件用于讲义测试。只复制源码目录会缺少这部分检查。
+单独比对网页导读、Word 正文、表格、行号、内部链接和正式批次文件
+  python -B -m unittest discover -s tests -p test_guides.py -v
+
+七、SQL Server 真机实验（可选）
+
+使用 Windows 集成身份验证。需要 SQL Server 服务、ODBC Driver 17 或 18、pyodbc 和独立实验库的相应权限。requirements-sqlserver.txt 同时包含基础依赖。
+  python -m pip install -r requirements-sqlserver.txt
+先在 PowerShell 指定目标实例和独立库名。默认实例为 .\SQLEXPRESS，第三阶段要求显式设置 T1_DB。
+  $env:T1_SERVER = '.\SQLEXPRESS'
+  $env:T1_DB = 'T1_MovieLab_Demo'
+以下命令会创建或写入实验库。首次运行需要建库建表权限。重跑会核对已有表和评分并追加批次。若结构或内容不匹配，请换用新的独立实验库。
+  python -B src/run.py --sql --output runs/demo_sql
+  python -B src/run.py --stage3 --sql --task database --output runs/demo_sql_check
+第一条运行基线，查询输出位于 runs/demo_sql/data/query1.csv 至 query8.csv。第二条默认复核正式批次的四模型结果。复核其他批次可追加 --input runs/demo_stage2。
+如需从数据库读取评分并交互，执行 python -B src/console.py --sql。改分只影响本次会话。
+
+sql/01_schema.sql 定义第 3 版的 9 张表。Ratings 保存评分与时间，RatingSplits 按划分记录 A、V、T，分别代表训练、验证、测试。Runs、ModelResults 和 Recommendations 关联批次、参数、指标与榜单。
+sql/02_queries.sql 包含 8 条查询。第 7 条追溯用户的历次推荐，第 8 条核对训练集已评电影、命中和热门补位数。
+在 SSMS 选择独立实验库。sql/03_index.sql 在事务中对照 IX_movie 并回滚。sql/04_latest_index.sql 需要已有 ItemCF 批次，使用临时表比较 IX_latest 的读写成本。请在无活动事务的新会话中执行，按 Ctrl+M 查看实际执行计划。
+九表关系见 sql/04_ER.svg。图中 PK、FK 分别表示主键和外键成员，表间连线与 sql/01_schema.sql 对应。
+此前 Windows 真机记录保存在 results_stage3_sqlserver。请将新的 SSMS 输出另存，区分真机索引实验和 SQLite 回读结果。
+
+八、如何核对版本
+
+正式实验的原始数字见 runs/review6_20261219_174154。最新交付复核见 runs/release_check_20261220_202253/verification.json。此前各轮的一致性记录均在 runs 中。
+  consistency_stage1_20261220_011914    运行入口
+  consistency_stage2_20261220_012809    实验页、九表结构和说明
+  consistency_stage3_20261220_034312    初次同步两版导读
+新版提交包不含原始评分、旧版可执行文件或编译缓存。缺少的原包请按第二节准备。旧压缩包由原项目另行归档。包内清单列出实际分发的文件。

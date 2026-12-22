@@ -1,0 +1,89 @@
+{
+  "build": {
+    "language": "C11",
+    "source_sha256": {
+      "ratings.c": "5db24ba238ab3f52ebfdcb654475a06b240da0b1a2484443922a0308f3c94379",
+      "stores.c": "6e3eb72119bb5f31e52a72a84ee7c514fab50e7f70d1f8b977fa2dbe92921d4e",
+      "stores.h": "9c1c50c8308da9b3ea1e828a61c59985cb94b168cc66e7570e5d0cb85336b881"
+    },
+    "platform": "darwin",
+    "machine": "arm64",
+    "flags": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-pedantic-errors"
+    ],
+    "compiler": "/usr/bin/cc",
+    "compiler_version": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "binary_sha256": "3cf99b97eb2d885905f2eab77953bf9ff8ff4b1c8114720a23ea15087e42758c"
+  },
+  "python": "3.14.6",
+  "numpy": "2.4.4",
+  "seed": 42,
+  "benchmark_rows": 240,
+  "warmup_rounds": 1,
+  "measured_rounds": 10,
+  "lookup_hit_fraction": 0.5,
+  "mixed_chunks": 50,
+  "reference_users": 943,
+  "order": {
+    "independent": [
+      "lookup",
+      "filter",
+      "top",
+      "update"
+    ],
+    "mixed": [
+      "lookup",
+      "filter",
+      "update",
+      "top"
+    ]
+  },
+  "bytes": "C allocations for persistent arrays, excluding transient buffers",
+  "collisions": "rows - occupied buckets",
+  "iqr": "inclusive Q3 - Q1",
+  "source_sha256": {
+    "benchmarks.py": "3c0816a34a130414ec1a7a627dd91de689df46277d28479287f00495e868b0d1",
+    "charts.py": "c8658285ea61c61d26f82dbfaa21641531e79ca229fa26cba8b6c6a9f6d6ac58",
+    "console.py": "38d3bd8003dd8a2147a25388429b07054440ff4f288116f6a24d6758884314e6",
+    "db.py": "939eed59c9bc550c60d7e5da94630887c2cb7c2668d0f08a0024b6f06697b23f",
+    "interaction.py": "2dd41ea1a446a1fd54c801e42579a6df34a6fb787890a9c0ed7fa97cd0590b35",
+    "model.py": "33d8ba300529e2f3d1e60e9da3f2e0eebf3201027be527da3e72fb7917d7c4e6",
+    "prepare.py": "5c0c0f8088cdea196f9eadf740f0a6fd84bb5998ea5a89f4a8d160cc43bab40d",
+    "ratings.c": "5db24ba238ab3f52ebfdcb654475a06b240da0b1a2484443922a0308f3c94379",
+    "run.py": "d4605717738dfd7c887be615ca8820a105f539b91050672858a7af07183040c6",
+    "stage2.py": "4a1a21552804983f922800d8989edb52d26eefb7be693c58c7e89e8fac1fc0d5",
+    "stage3.py": "d5df39a120d4ae4c0050ad3e86267435158bef557ff92cee68ed239ea6a6c2a6",
+    "stores.c": "6e3eb72119bb5f31e52a72a84ee7c514fab50e7f70d1f8b977fa2dbe92921d4e",
+    "stores.h": "9c1c50c8308da9b3ea1e828a61c59985cb94b168cc66e7570e5d0cb85336b881"
+  },
+  "models": {
+    "Popular": 1,
+    "ItemCF": 1,
+    "ItemCF-IUF": 1,
+    "IUF-Weighted": 1
+  },
+  "splits": {
+    "validation_train": 72456,
+    "validation": 18114,
+    "ua_base": 90570,
+    "ua_test": 9430,
+    "ub_base": 90570,
+    "ub_test": 9430,
+    "test_overlap": 0,
+    "selection_sha256": "ad5fb3a3be33463150bf7a006a29c8313358335c3c11c161d54e6c9192ca7070"
+  },
+  "format_version": 2,
+  "output_sha256": {
+    "clean.json": "682bada11adc0cbc10070fd6e46e35aaaf3ea40affcf6e35cfa426cfcd2df881",
+    "selection.json": "ad5fb3a3be33463150bf7a006a29c8313358335c3c11c161d54e6c9192ca7070",
+    "validation.csv": "788c94e10649cfc1d18c038f571843980698ad85f763c58807a29c67080f4cf4",
+    "metrics.csv": "4246b53c3900f91a9847a6ea7e0c7f03aab5a161a94fc6924d70416078acdf9c",
+    "ua_recommendations.csv": "32508a336aec0aa25fbbfd6a71760fcb8a681f8ab83fc2e060657975c1a2e242",
+    "ub_recommendations.csv": "3538c1bd8fe8bf671d81b38ce924c894cf9650edc3060d1866651712fb47ee5c"
+  },
+  "reference_sha256": "4bdb0031cf0972b15372bb4f14526ce7645304c185fdf217f4e266260466f8f7"
+}

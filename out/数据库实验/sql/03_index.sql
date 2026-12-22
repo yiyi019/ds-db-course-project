@@ -1,0 +1,17 @@
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+SET STATISTICS IO OFF;
+IF @@TRANCOUNT<>0 THROW 50001,N'请在无活动事务的新会话执行',1;
+BEGIN TRANSACTION;
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_movie' AND object_id=OBJECT_ID('dbo.Ratings'))
+ DROP INDEX IX_movie ON dbo.Ratings;
+SET STATISTICS IO ON;
+SELECT AVG(CAST(rating AS float)) AS BeforeIndex FROM dbo.Ratings WHERE movie_id=50 OPTION(RECOMPILE);
+SET STATISTICS IO OFF;
+DECLARE @started datetime2=SYSDATETIME();
+CREATE INDEX IX_movie ON dbo.Ratings(movie_id) INCLUDE(rating);
+SELECT DATEDIFF_BIG(microsecond,@started,SYSDATETIME()) AS build_us;
+SET STATISTICS IO ON;
+SELECT AVG(CAST(rating AS float)) AS AfterIndex FROM dbo.Ratings WHERE movie_id=50 OPTION(RECOMPILE);
+SET STATISTICS IO OFF;
+ROLLBACK TRANSACTION;

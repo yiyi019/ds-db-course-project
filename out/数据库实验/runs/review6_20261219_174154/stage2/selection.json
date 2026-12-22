@@ -1,0 +1,46 @@
+{
+  "source": "ua.validation",
+  "seed": 42,
+  "K": 10,
+  "positive_at": 4,
+  "rule": [
+    "recall desc",
+    "precision desc",
+    "L asc"
+  ],
+  "original_grid": [
+    10,
+    20,
+    40,
+    80
+  ],
+  "original_itemcf": 10,
+  "grid": [
+    1,
+    3,
+    5,
+    7,
+    10,
+    15,
+    20,
+    40,
+    80,
+    150,
+    300
+  ],
+  "profiles": {
+    "fixed10": {
+      "Popular": 0,
+      "ItemCF": 10,
+      "ItemCF-IUF": 10,
+      "IUF-Weighted": 10
+    },
+    "selected": {
+      "Popular": 0,
+      "ItemCF": 300,
+      "ItemCF-IUF": 150,
+      "IUF-Weighted": 150
+    }
+  },
+  "validation_sha256": "788c94e10649cfc1d18c038f571843980698ad85f763c58807a29c67080f4cf4"
+}
