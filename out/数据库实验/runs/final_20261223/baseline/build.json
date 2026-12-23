@@ -1,0 +1,20 @@
+{
+  "language": "C11",
+  "source_sha256": {
+    "ratings.c": "da16dd4c34c6399d2b203c38a05fb77bbb0fd435bd276d31926cf5918e545cfa",
+    "stores.c": "9d132b5552257f77b0df9cb765640fef56779b6ef70e053cfedcffa810c79cb3",
+    "stores.h": "f9bdc0811a311416dee49c0b41178b0f7488ed9daeda8d0d2e4539f0c5587b63"
+  },
+  "platform": "darwin",
+  "machine": "arm64",
+  "flags": [
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-pedantic-errors"
+  ],
+  "compiler": "/usr/bin/cc",
+  "compiler_version": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+  "binary_sha256": "f1cecf44b50fd36a873a86dc68fa0c127707d4e79abe8cdb654d56ebeac34386"
+}

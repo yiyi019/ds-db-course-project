@@ -256,10 +256,25 @@ int store_top(const Store *s, int u, int k, Item *out) {
         }
         votes = totals;
     }
+    /* 每组只保留最高票的原编号，同票时保留较小编号。任一编号已评则整组排除。 */
+    int best[MOVIES + 1];
+    if (s->entity) {
+        for (int m = 1; m <= MOVIES; ++m) {
+            int group = s->entity[m];
+            if (group == m) best[group] = m;
+            else {
+                if (seen[m]) seen[group] = true;
+                if (votes[m] > votes[best[group]]) best[group] = m;
+            }
+        }
+    }
     /* 复用结果区作为容量为 K 的堆，结束时原地输出从优到劣的排名。 */
     int n = 0;
     for (int m = 1; m <= MOVIES; ++m) {
-        if (seen[m]) continue;
+        if (s->entity) {
+            int group = s->entity[m];
+            if (seen[group] || best[group] != m) continue;
+        } else if (seen[m]) continue;
         Item x = {m, votes[m]};
         if (n < k) {
             int i = n++;

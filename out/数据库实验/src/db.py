@@ -11,7 +11,7 @@ from collections import defaultdict
 from statistics import mean
 
 import db_schema
-from prepare import ROOT, SHA, save
+from prepare import ROOT, SHA, MOVIE_ALIASES, save
 from model import evaluate, POPULAR, ITEM
 
 SERVER = os.environ.get('T1_SERVER', r'.\SQLEXPRESS')
@@ -302,6 +302,14 @@ def readback(con, run, header, models, expected):
         WHERE r.run_id=? AND t.part IN ('A','V')""",(run,)).fetchone()
     if seen:
         raise ValueError(f'{seen[0]} 用户 {seen[1]} 的推荐包含训练电影 {seen[2]}')
+    # 旧版按编号复核。新版另外核对同一实体的其他编号，避免只用原始主键漏检。
+    dedup = {method for method,meta in models.items() if meta[0]==2}
+    rated,chosen = set(),set()
+    if dedup:
+        ids = sorted(set(MOVIE_ALIASES) | set(MOVIE_ALIASES.values()))
+        query = ("SELECT user_id,movie_id FROM dbo.RatingSplits WHERE split_id=? "
+                 "AND part IN ('A','V') AND movie_id IN ("+','.join('?' for _ in ids)+")")
+        rated = {(u,MOVIE_ALIASES.get(m,m)) for u,m in c.execute(query,(header[1],*ids))}
     remaining = expected.copy()
     for method,u,rank,m,score,pad in c.execute("""SELECT method,user_id,rank_no,movie_id,score,is_fallback
                     FROM dbo.Recommendations WHERE run_id=?""",(run,)):
@@ -309,6 +317,11 @@ def readback(con, run, header, models, expected):
         want = remaining.pop(key,None)
         if want is None or m!=want[0] or pad!=want[2] or not close_score(score,want[1]):
             raise ValueError(f'推荐回读不一致 {key}')
+        if method in dedup:
+            entity = MOVIE_ALIASES.get(m,m)
+            if (u,entity) in rated or (method,u,entity) in chosen:
+                raise ValueError(f'{method} 用户 {u} 的榜单含已评或重复影片 {m}')
+            chosen.add((method,u,entity))
     if remaining:
         raise ValueError(f'推荐缺行 {next(iter(remaining))}')
     return len(expected)
@@ -378,7 +391,8 @@ def queries():
 
 def persist(con, lists, best, data):
     run = time.time_ns()//1000
-    count = write_recommendations(con,lists,run,params={POPULAR:0,ITEM:best})
+    count = write_recommendations(con,lists,run,params={POPULAR:0,ITEM:best},
+                                  versions={POPULAR:2,ITEM:2})
     c = con.cursor()
     for i,statement in enumerate(queries(),1):
         c.execute(statement)

@@ -6,7 +6,7 @@ from statistics import median
 from time import perf_counter_ns
 
 from console import RatingSession, neighbors
-from model import Recommender, METHODS, ITEM, POPULAR, predict
+from model import Recommender, METHODS, ITEM, POPULAR, DEFAULT_WEIGHTS
 
 USERS = (1,42,943)
 STEPS = (None,(1,1,4),(1,1,2),(1,1,3),(1,2,5),'reset')
@@ -48,7 +48,7 @@ def validate(original, L, source):
                 raise ValueError(f'用户 {u} 的历史记录不一致')
         ref = Recommender((u,m,r) for (u,m),r in scores.items())
         for method,L in methods:
-            full,_ = ref.recommend(method,L)
+            full,_ = ref.recommend(method,L,weights=session.weights)
             for u in range(1,944):
                 compare(session.recommend(u,method,L),full[u-1],(step,method,L,u))
                 checks += 1
@@ -70,7 +70,8 @@ def benchmark(folder, rounds=5, *, source=None):
         def top(u):
             if cached:
                 return session.recommend(u,ITEM,L)
-            return predict([(a,b,r) for (a,b),r in scores.items()],L)[u-1]
+            ref = Recommender((a,b,r) for (a,b),r in scores.items())
+            return ref.recommend(ITEM,L,weights=session.weights)[0][u-1]
         start = perf_counter_ns()
         if name=='history':
             for u in USERS:
@@ -98,7 +99,7 @@ def benchmark(folder, rounds=5, *, source=None):
             for cached in ((True,False) if i%2 else (False,True)):
                 pair['cached' if cached else 'full'] = measure(name,cached)
             runs.append(pair)
-    return dict(users=943,states=STEPS,lists_checked=checks,benchmark_method=ITEM,L=L,
+    return dict(users=943,states=STEPS,lists_checked=checks,benchmark_method=ITEM,L=L,weights=DEFAULT_WEIGHTS,
                 query_users=USERS,rounds=rounds,unit='ms/sequence',samples=timings,
                 medians={name:{key:median(s[key] for s in runs) for key in ('full','cached')}
                          for name,runs in timings.items()})

@@ -1,21 +1,24 @@
 ﻿电影评分检索与前 K 推荐    使用说明
 
 一、解压即用
-请先“全部解压”，保持 web、runs 和 results 三个文件夹与 01_双击演示.html 在一起。
+请先“全部解压”，保持 web 和 runs 两个文件夹与 01_双击演示.html 在一起。
 双击 01_双击演示.html，用新版 Edge 或 Chrome 打开。无需安装 Python、数据库或扩展。
 样例有 72 位用户、36 部自制电影和 904 条评分。正式实验的十万条评分来自 MovieLens。
 选择用户 1，把《夜航》从 5 分降到 2 分，右侧新增三部电影。点“恢复评分”撤销全部改动。
 可按编号或片名检索、筛出 4 分以上记录、切换用户。“自动”模式下，纯数字按电影编号查找。搜索年份或纯数字片名时，请切换到“片名”。
+“评分策略”默认为自适应加权。有 4、5 分时使用所选模型的高分规则。没有高分时，用每条评分减去个人均分，区分相对喜欢和不喜欢的电影。没有评分、低分全相同或正分候选不足时按热度补位。
 打开“实验结果”，默认查看 ua 测试集、固定 L=10 的四模型指标。切换到“验证集选参”可查看各模型用 ua 验证集选出的近邻数。ub 沿用这组参数。
+“评分权重对照”随 ua、ub 测试集切换，始终固定普通 ItemCF 和 10 个近邻。交互时切换策略和改分都不会改变这张表。
 在“C11 评分检索性能”中切换 1 万、5 万或 10 万条评分，比较独立与混合负载。时间是整组操作的中位数，常驻内存按 MiB 显示。展开图表后可点击放大。
-页末链接打开同批 C11 两结构、两模型基线。展开“初版历史记录”可查看原 C++ 五轮计时与初版推荐结果。演示改分不会改变离线评估。
+页末链接打开同批 C11 两结构、两模型基线。演示改分不会改变离线评估。
 实验摘要缺失或内容不完整时，实验结果页会提示检查文件。仍可切回“评分与推荐”使用教学样例或导入原包。
 网页只在内存计算，既不上传数据也不依赖后台。刷新后重置。浏览器禁用脚本时请在允许本地网页的设备上打开。
 
 二、导入真实数据
 在 https://grouplens.org/datasets/movielens/100k/ 下载 ml-100k.zip。
 点击网页右上角“导入 ml-100k.zip”，选择原始压缩包，不需要解开。
-完整演示应显示 1,682 部电影、100,000 条评分。用户 1 有 272 条记录。
+完整演示应显示 1,682 个电影编号、100,000 条评分。用户 1 有 272 条记录。
+有 18 组电影除编号外全部字段相同，共对应 1,664 部不同影片。训练保留原编号，推荐时排除已评影片的所有编号，同片只取排名最靠前的候选，随后顺延并在需要时按热度补位。命中和覆盖按原编号计算。
 网页按全量数据重新计算。独立评测保留测试集，所以结果会不同。
 请遵守 GroupLens 数据使用条件。打包前检查各批次的 data 目录，避免转发本机原始记录或 ml-100k.zip。
 数据说明 https://files.grouplens.org/datasets/movielens/ml-100k/README
@@ -23,7 +26,7 @@
 三、选择运行方式
 
 以下命令都在“数据库实验”目录执行。示例用 python，macOS 可改用 python3，Windows 也可指定虚拟环境里的 python.exe。
-只演示网页时，完成前两节即可。根目录网页从 web/official.js 读取正式批次摘要，从同批 charts 目录读取图表。初版图表保存在 results。新实验另存，根目录网页继续展示正式批次。
+只演示网页时，完成前两节即可。根目录网页从 web/official.js 读取正式批次摘要，从同批 charts 目录读取图表。新实验另存，根目录网页继续展示正式批次。
 
 只看正式实验时，无需原始评分、编译器或数据库。先按第四节准备 Python 环境，然后运行
   python -B src/console.py --results-only
@@ -33,26 +36,30 @@
   python -B src/console.py
 没有原包和本地评分时，控制台自动进入只读模式。若已有 data/movies.csv 或 data/ratings.csv，程序会优先核对这两个文件。文件不全、评分改动或摘要不匹配都会停止加载。可用 --results-only 只读实验记录。
 
-菜单 7 显示四种结构的耗时，菜单 8 显示四个模型的指标，菜单 9 恢复当前会话的评分，0 退出。
+菜单 7 显示四种结构的耗时，菜单 8 显示四个模型的指标，菜单 9 恢复当前会话的评分，菜单 10 切换评分策略，0 退出。
 默认方案 fixed10 为每部电影保留 10 个近邻。个性化推荐默认使用 ItemCF。改分只影响内存中的榜单，菜单 7、8 仍显示离线实测记录。
+启动时也可指定评分策略。--weights 可选 adaptive（自适应加权，默认）、binary（原始二值）、raw（全评分加权）或 centered（均值中心化）。仅影响当前交互中的个性化推荐。
+  python -B src/console.py --weights centered
 查看验证集选参后的 ItemCF-IUF，在评估表中只显示 ub 划分
   python -B src/console.py --profile selected --method ItemCF-IUF --dataset ub
 查看两模型基线，或只看混合负载的计时
   python -B src/console.py --profile baseline
   python -B src/console.py --workload mixed
 
-正式批次为 runs/review6_20261219_174154。各目录用途如下。
+正式批次为 runs/final_20261223，汇集 12 月 23 日的去重实验和采用同一规则补跑的基线。各目录用途如下。
   baseline    两种结构、两个模型的基线，含独立网页、图表和 C11 对照榜单
   stage2      四种结构的独立与混合负载计时，四模型的 ua 与 ub 指标、选参和逐人结果
-  charts      四结构、四模型图表
+  charts      四结构、四模型图表和独立网页
+  rating_weights    四种评分策略的汇总、逐人指标、计时和说明
   stage3      SQLite 回读、控制台和浏览器测试记录
+aliases.csv 给出同片编号。comparison.csv 和 hit_changes.csv 记录四模型去重前后差异，weight_comparison.csv 记录评分策略对照。verification.json 列出来源及文件摘要。
 控制台、独立绘图和第三阶段默认读取同一批的 stage2。基线模式和独立模型默认读取同一批的 baseline。
 新实验不会自动成为正式批次。--input 可指定成套批次的根目录，也可直接指定单次实验的输出目录。
-菜单 7 默认与菜单 8 同源。只有需要跨批次比较时才单独指定 --timings。历史 results、results_stage2 和 results_c11_optimized 仍供旧版对照及部分回归测试使用。
+菜单 7 默认与菜单 8 同源。只有需要跨批次比较时才单独指定 --timings。核对去重效果可直接查看上面的对照文件，无需旧批次。
 
 四、准备运行环境
 
-使用本地官方 ml-100k.zip，放在 01_双击演示.html 旁边，或保留在项目根目录（数据库实验的上两级）。程序校验文件的 SHA-256。Python 完整交互可用原包或经校验的成套 CSV。独立模型、C11 交互、扩展实验和第三阶段复核需要本地原包。基线主程序缺少原包时会尝试联网读取。
+使用本地官方 ml-100k.zip，放在 01_双击演示.html 旁边，或保留在项目根目录（数据库实验的上两级）。程序校验文件的 SHA-256。Python 完整交互可用原包或经校验的成套 CSV。独立模型、C11 交互、扩展实验、第三阶段复核和完整自动化测试（含 C11 回归）需要本地原包。基线主程序缺少原包时会尝试联网读取。
 
 Python 基础环境
 建议使用 64 位 Python 3.11～3.14。requirements.txt 包含 NumPy 和 Matplotlib。SQLite 随 Python 使用。以下是新环境的可选配置命令，已有依赖可以直接使用。
@@ -84,9 +91,17 @@ src/run.py 根据 src/ratings.c、src/stores.c 和 src/stores.h 构建本机程�
   python -B src/console.py --input runs/demo_stage2
   python -B src/run.py --stage3 --input runs/demo_stage2 --task database --output runs/demo_db
 --stage2 在 ua 验证集上选参，冻结参数后分别评估 ua、ub。fixed10 和 selected 是两套不同的实验方案。
+要复用正式批次的选参记录并只重算测试结果与结构计时，可运行
+  python -B src/run.py --stage2 --input runs/final_20261223 --output runs/demo_frozen
 bench.csv 记录每轮计时，bench_summary.csv 记录中位数和四分位距。时间单位为毫秒，空间单位为字节。metrics.csv 是汇总指标，ua_users.csv、ub_users.csv 是逐人指标，两个 recommendations 明细文件包含排名和补位标记。
 执行上面的绘图命令后，双击 runs/demo_charts/01_双击演示.html 可查看这次实验的四模型与四结构结果。请将该网页与同目录的 summary.js 和 8 张 PNG 一起保留。导出页不依赖正式批次目录。
 只测四种数据结构可用 python -B src/run.py --structures。只有结构计时时，绘图程序只输出统计表和性能图。执行 python -B src/charts.py 可用正式批次数据另存图表和网页。
+
+独立评分权重实验
+  python -B experiments/rating_weights.py --output runs/demo_weights
+沿用相同的高分共现矩阵，只改变目标用户各条评分的贡献。metrics.csv 包含 ua 验证集、ua 测试集和 ub 测试集各四行。正式网页显示其中八行测试结果。ua 测试集上，自适应和二值均命中 1,158 次，覆盖编号数分别为 404 和 398，热门补位分别为 1 和 11 个。补位统计所有 943 人，精确率、召回率和 NDCG 的均值只计留出集中有高分的用户。
+复算旧的按编号出榜规则可另存一份对照
+  python -B experiments/rating_weights.py --by-id --output runs/demo_weights_by_id
 
 C11 交互
   python -B src/run.py --console indexed
@@ -111,8 +126,8 @@ run.json 列出任务状态和输入来源。database.json 和 batches.csv 用�
   python -B src/run.py --stage3 --task browser
   python -B -m unittest discover -s tests -v
   python -B -O -m unittest discover -s tests -v
-检查测试末尾是否出现 skipped。缺少 Node.js 或 Playwright 时，单元测试会跳过网页用例，第三阶段的 browser 任务会报告失败。完整回归需要本地原包、正式批次和历史样本。上一级的 05、06、07 配套文件用于讲义测试。只复制源码目录会缺少这部分检查。
-单独比对网页导读、Word 正文、表格、行号、内部链接和正式批次文件
+检查测试末尾是否出现 skipped。缺少 Node.js 或 Playwright 时，单元测试会跳过网页用例，第三阶段的 browser 任务会报告失败。完整回归需要本地原包和随包提供的正式批次。旧格式兼容测试在临时目录里生成样本，无需旧实验或讲义。
+只核对正式批次摘要、数据库回读来源、文档链接和提交范围，可运行
   python -B -m unittest discover -s tests -p test_guides.py -v
 
 七、SQL Server 真机实验（可选）
@@ -136,8 +151,6 @@ sql/02_queries.sql 包含 8 条查询。第 7 条追溯用户的历次推荐，�
 
 八、如何核对版本
 
-正式实验的原始数字见 runs/review6_20261219_174154。最新交付复核见 runs/release_check_20261220_202253/verification.json。此前各轮的一致性记录均在 runs 中。
-  consistency_stage1_20261220_011914    运行入口
-  consistency_stage2_20261220_012809    实验页、九表结构和说明
-  consistency_stage3_20261220_034312    初次同步两版导读
-新版提交包不含原始评分、旧版可执行文件或编译缓存。缺少的原包请按第二节准备。旧压缩包由原项目另行归档。包内清单列出实际分发的文件。
+正式批次 runs/final_20261223 保留实验时的源码摘要与原始测量结果。verification.json 用于核对这些结果。核对当前分发的源码、网页和测试，以提交包根目录的文件清单.json 为准。
+README.md 提供快速入口。演示见第一节，导入官方原包见第二节。只看结果无需原包。
+旧实验、初版图表和历次验收记录另存于项目本地历史归档。提交包只保留正式批次和 SQL Server 真机实验的脱敏记录，不含评审清单、原始评分或编译缓存。

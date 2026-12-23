@@ -15,6 +15,8 @@ p,small{color:#516b7a}small{font-size:13px}.bar{justify-content:space-between}.a
 .grid{display:grid;grid-template-columns:1fr 1.05fr 1.35fr;gap:18px;align-items:start}article{background:white;border:1px solid #dae3e4;border-radius:13px;overflow:hidden}
 header{padding:18px 18px 12px;min-height:97px;border-bottom:1px solid #e5ebed}header p{font-size:13px;margin-top:5px}
 #uid{width:80px}.searchbar{display:flex;gap:6px;margin:11px 0 4px}.searchbar>*{font-size:14px;padding:7px 8px}
+#weights{color:#086c65;border-color:#91bab2;background:#f4fbf9;font-weight:600}
+#basis strong{display:block;margin-top:3px}
 #search{min-width:0;flex:1}
 .row{padding:11px 16px;flex-wrap:nowrap;border-bottom:1px solid #edf0f1;min-height:68px}.row:last-child{border:0}
 .row>div{flex:1;min-width:0;overflow-wrap:anywhere}.row b{display:block;line-height:1.4;font-size:15px}.row em{font-style:normal;font-weight:bold;color:#718592;font-size:14px;font-variant-numeric:tabular-nums}
@@ -39,7 +41,7 @@ header{padding:18px 18px 12px;min-height:97px;border-bottom:1px solid #e5ebed}he
 #results details{border-top:1px solid #e4ecea;margin-top:14px}
 #results summary{padding-top:13px;color:#0c6b63;font-weight:600}
 #results details img{margin-top:12px}
-#archive{margin:16px 0}
+#baselineNav{margin:16px 0}
 #results a{overflow-wrap:anywhere}
 @media(max-width:620px){
  #results article{padding:14px;margin:14px 0}
@@ -61,7 +63,12 @@ header{padding:18px 18px 12px;min-height:97px;border-bottom:1px solid #e5ebed}he
 <section id="main">
 <div class="bar"><div><h1>电影评分与前十推荐</h1><p id="source"></p></div>
 <form class="row" style="border:none;flex-wrap:wrap;padding:0"><label>用户编号 <input id="uid" type="number" value="1" min="1" required></label>
-<button class="action">查询</button><button type="button" id="reset">恢复评分</button></form></div>
+<button class="action">查询</button>
+<label>评分策略 <select id="weights" aria-label="评分策略">
+<option value="adaptive" selected>自适应加权</option><option value="binary">原始二值</option>
+<option value="raw">全评分加权</option><option value="centered">均值中心化</option>
+</select></label>
+<button type="button" id="reset">恢复评分</button></form></div>
 <div id="note" role="status"></div>
 <div class="grid">
 <article><header><div class="bar"><h2 id="who">评分历史</h2><select id="threshold" aria-label="最低评分"><option value="1">全部</option><option value="4">4 分及以上</option><option value="5">仅 5 分</option></select></div>
@@ -72,13 +79,13 @@ header{padding:18px 18px 12px;min-height:97px;border-bottom:1px solid #e5ebed}he
 <input id="search" type="search" placeholder="纯数字查编号，其余查片名" aria-label="查找评分">
 </div><small id="count" aria-live="polite"></small></header><div id="history"></div></article>
 <article><header><h2 class="orange">热门榜</h2><p>按全体用户给出 4～5 分的次数排序。</p></header><div id="pop"></div></article>
-<article><header><h2 class="green">为你推荐</h2><p>ItemCF 从喜欢的每部电影取 10 个近邻。下方标出贡献最大的影片。</p><div id="basis" aria-live="polite" aria-atomic="true"></div></header><div id="cf"></div></article>
+<article><header><h2 class="green">为你推荐</h2><div id="basis" aria-live="polite" aria-atomic="true"></div></header><div id="cf"></div></article>
 </div>
 <footer>两份榜单都排除已评分电影。改分只影响本页内存，刷新即恢复离线样例。可从 <a href="https://grouplens.org/datasets/movielens/100k/" target="_blank" rel="noopener">GroupLens</a> 下载官方压缩包后直接导入，全程在本机计算。</footer>
 </section>
 <section id="results" hidden>
 <div class="bar"><h1>MovieLens 100K 实测结果</h1><small id="batchLabel"></small></div>
-<p id="studyNote">离线评估使用留出的测试评分。演示中的改分不会改变这些结果。</p>
+<p id="studyNote">离线评估使用留出的测试评分。切换交互策略或改分不会改写实测结果。</p>
 <div id="study" hidden>
 <article>
 <div class="bar"><h2>前十推荐效果</h2><div class="filters">
@@ -94,6 +101,13 @@ header{padding:18px 18px 12px;min-height:97px;border-bottom:1px solid #e5ebed}he
 <img id="testPlot" alt="四种模型的前十推荐指标"><img id="validationPlot" alt="ua 验证集上的近邻数与推荐效果">
 </div></details>
 </article>
+<article id="weightStudy" hidden>
+<div class="bar"><h2>评分权重对照</h2><strong id="weightSplit" class="green"></strong></div>
+<p class="legend">沿用上方划分，固定 ItemCF 和 10 个近邻。每行只改变历史评分的权重，与上方的近邻选参相互独立。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="四种评分策略指标">
+<table id="weightTable"><thead><tr><th>评分策略</th><th>命中</th><th>精确率</th><th>召回率</th><th>NDCG</th><th>覆盖电影</th><th>热门补位</th></tr></thead><tbody></tbody></table></div>
+<p class="legend">交互默认用自适应加权。没有 4～5 分时，按评分相对个人均分的高低计算偏好。热门补位统计全部 943 人榜单中的补位总数。</p>
+</article>
 <article>
 <div class="bar"><h2>C11 评分检索性能</h2><div class="filters">
 <label>评分数 <select id="size"><option value="10000">1 万</option><option value="50000">5 万</option><option value="100000" selected>10 万</option></select></label>
@@ -108,17 +122,17 @@ header{padding:18px 18px 12px;min-height:97px;border-bottom:1px solid #e5ebed}he
 </details>
 </article>
 </div>
-<div id="archive" hidden>
-<a id="baselineLink">打开同批两结构、两模型基线网页 ↗</a>
-<details><summary>初版历史记录（C++，两种结构，五轮计时）</summary><div id="original"></div></details>
+<div id="baselineNav" hidden>
+  <a id="baselineLink">打开同批两结构、两模型基线网页 ↗</a>
 </div>
+
 <div id="baseOnly"></div>
 </section>
 <template id="baseTemplate">
-<div class="grid"><article><h2>前十推荐的召回率<span id="gain">提高了 8.39</span> 个百分点</h2><img src="results/test.png" alt="两种算法的准确率及召回率"><p><span id="users">934</span> 名有效用户中，<span id="better">409</span> 人命中更多，<span id="equal">408</span> 人持平，<span id="worse">117</span> 人命中更少。</p></article>
-<article><h2>验证集选出 <span id="best">10</span> 个近邻</h2><img src="results/validation.png" alt="验证集调参"><p>对每位用户留出约两成训练评分调参。最终只用官方测试集评价选定方案。</p></article></div>
-<article><h2>哈希表加快精确查询和更新，全量筛选仍需遍历</h2><p>同机<span id="trials">五</span>轮中位数。左列使用对数轴，所有时间均为整批操作的耗时。</p><img src="results/timing.png" alt="四项计时"></article>
-<article><h2>十万条记录的存储开销<span id="memory">增加约 58.3%</span></h2><img src="results/memory.png" alt="结构空间"><p>按实际容量计算记录、节点与桶数组，不含运行库及临时变量。</p></article>
+<div class="grid"><article><h2>前十推荐的召回率<span id="gain"></span> 个百分点</h2><img src="./test.png" alt="两种算法的准确率及召回率"><p><span id="users"></span> 名有效用户中，<span id="better"></span> 人命中更多，<span id="equal"></span> 人持平，<span id="worse"></span> 人命中更少。</p></article>
+<article><h2>验证集选出 <span id="best"></span> 个近邻</h2><img src="./validation.png" alt="验证集调参"><p>对每位用户留出约两成训练评分调参。最终只用官方测试集评价选定方案。</p></article></div>
+<article><h2>哈希表加快精确查询和更新，全量筛选仍需遍历</h2><p>同机<span id="trials"></span>轮中位数。左列使用对数轴，所有时间均为整批操作的耗时。</p><img src="./timing.png" alt="四项计时"></article>
+<article><h2>十万条记录的存储开销<span id="memory"></span></h2><img src="./memory.png" alt="结构空间"><p>按实际容量计算记录、节点与桶数组，不含运行库及临时变量。</p></article>
 </template>
 </main>
 <script src="web/official.js"></script>
@@ -166,6 +180,14 @@ function renderStudy(s){
    el('modelLegend').textContent='精确率、召回率和 NDCG 对测试集中有高分的 '+pop.users+
      ' 人取平均。覆盖率按全部 '+pop.total+' 人榜单覆盖的电影数除以 1,682 计算。';
    plot('testPlot','test_'+key);
+   if(s.weights){
+     const d=el('dataset').value,group=s.weights[d];
+     el('weightStudy').hidden=false;
+     el('weightSplit').textContent=d+' 测试集 · ItemCF · L = 10';
+     fill('weightTable',group.map(r=>[r.label,number(r.hits),percent(r.precision),
+       percent(r.recall),percent(r.ndcg),number(r.covered),number(r.fallback_slots)]),
+       (i,j)=>j===2&&group[i].recall===Math.max(...group.map(r=>r.recall)));
+   }
  }
  function timings(){
    const mode=el('workload').value;
@@ -180,10 +202,11 @@ function renderStudy(s){
  }
  el('study').hidden=false;
  el('batchLabel').textContent=(s.official?'正式批次  ':'独立导出  ')+s.batch;
+ if(s.postprocess==='exact-metadata-v1')el('batchLabel').textContent+=' · 推荐按影片去重，指标按原编号统计';
  if(s.official){
-   el('archive').hidden=false;
-   el('baselineLink').href='runs/'+s.batch+'/baseline/01_双击演示.html';
-   el('original').append(el('baseTemplate').content.cloneNode(true));
+   const link=el('baselineLink');
+   link.href='runs/'+s.batch+'/baseline/01_双击演示.html';
+   el('baselineNav').hidden=false;
  }
  el('profile').onchange=el('dataset').onchange=models;
  el('workload').onchange=el('size').onchange=timings;
@@ -194,7 +217,7 @@ function showSnapshot(s){
  el('results').dataset.batch=s.batch;
  if(s.kind==='stage2'){renderStudy(s);return}
  el('study').remove();
- el('archive').remove();
+ el('baselineNav').remove();
  el('baseOnly').append(el('baseTemplate').content.cloneNode(true));
  el('batchLabel').textContent='两结构、两模型基线';
  for(const key of ['users','better','equal','worse','best','trials'])el(key).textContent=s[key];
@@ -203,7 +226,7 @@ function showSnapshot(s){
  for(const img of el('results').querySelectorAll('img'))img.src+='?batch='+s.batch;
 }
 // 先启动评分演示。实验摘要的读取和校验放在脚本末尾。
-let titles,rows,initial,user=1,real=false,last=[],statsCache,knownUsers;
+let titles,rows,initial,user=1,real=false,last=[],statsCache,knownUsers,entity;
 function sample(){
  const names='夜航 极昼 雨巷 千年钟 暗河 潮生 星门之后 小满 寻鲸 北山车站 海底信标 流云 港口来信 山野食堂 月球档案 橘子灯塔 归雁 城南旧影 雾中来客 三月晴天 银河慢车 晨间电台 纸飞机 无人岛旅行 午夜图书馆 林间散步 逆光追逐 风暴眼 红砖往事 星环计划 追风少年 雨夜谜踪 漫长的夏天 琥珀森林 十一号月台 海风吹来'.split(' ');
  let data=[[1,1,5],[1,2,4],[1,3,2],[1,4,3],[1,5,5],[1,6,2]];
@@ -215,7 +238,8 @@ function sample(){
  }
  load(['',...names],data,false);
 }
-function load(names,data,full,users=[]){
+function load(names,data,full,users=[],entities=null){
+ entity=entities??Array.from({length:names.length},(_,m)=>m);
  titles=names;initial=data;real=full;knownUsers=users;
  el('source').textContent=(real?'MovieLens 100K 全量演示':'离线教学样例（自制数据）')+'　'+(names.length-1)+' 部电影　'+data.length.toLocaleString()+' 条评分';
  user=1;el('uid').value=1;reset();
@@ -230,7 +254,7 @@ function reset(){
 function buildStats(){
  const votes=new Int32Array(titles.length),fans=Array.from({length:titles.length},()=>new Set());
  for(const hist of rows.values())for(const [i,r] of hist)if(r>=4){votes[i]++;fans[i].add(hist)}
- return {votes,fans};
+ return {votes,fans,neighbors:new Map()};
 }
 function editRating(h,m,r){
  if(!h.has(m)||!Number.isInteger(r)||r<1||r>5)throw new RangeError();
@@ -238,27 +262,64 @@ function editRating(h,m,r){
    const fans=statsCache.fans[m];
    if(r>=4)fans.add(h);else fans.delete(h);
    statsCache.votes[m]=fans.size;
+   statsCache.neighbors.clear();
  }
  h.set(m,r);
 }
-function rank({votes,fans}=statsCache){
- const n=titles.length,h=rows.get(user),liked=[...h.keys()].filter(i=>h.get(i)>=4);
+function preferences(h,strategy){
+ const ratings=[...h.values()],likes=ratings.filter(r=>r>=4).length;
+ const mean=h.size?ratings.reduce((sum,r)=>sum+r,0)/h.size:0;
+ const rule=strategy==='adaptive'?(likes?'binary':'centered'):strategy;
+ const weights=[];
+ for(const [m,r] of h){
+   const w=rule==='binary'?Number(r>=4):rule==='raw'?r:r-mean;
+   if(w!==0)weights.push([m,w]);
+ }
+ // 与 Python 单用户计算一致，按电影编号累加，保证同分时排序稳定。
+ weights.sort((a,b)=>a[0]-b[0]);
+ return {rule,likes,mean,weights};
+}
+function rank({votes,fans,neighbors}=statsCache,strategy=el('weights').value){
+ const n=titles.length,h=rows.get(user),pref=preferences(h,strategy);
  const ids=Array.from({length:n-1},(_,i)=>i+1);
- const hot=ids.filter(j=>!h.has(j)).sort((i,j)=>votes[j]-votes[i]||i-j);
+ const rated=new Set(Array.from(h.keys(),m=>entity[m]));
+ const eligible=ids.filter(j=>!rated.has(entity[j]));
+ const popular=eligible.slice().sort((i,j)=>votes[j]-votes[i]||i-j);
+ function takeUnique(order,items=[],used=new Set()){
+   for(const m of order){
+     if(items.length===10)break;
+     if(!used.has(entity[m])){items.push(m);used.add(entity[m])}
+   }
+   return items;
+ }
+ const hot=takeUnique(popular);
  const scores=new Float64Array(n),best=new Float64Array(n),why=new Int32Array(n);
- for(const i of liked){
-   const sim=new Float64Array(n);
-   for(const hist of fans[i])for(const [j,r] of hist)if(i!==j&&r>=4)sim[j]++;
-   const nbr=ids.filter(j=>sim[j]>0);
-   for(const j of nbr)sim[j]/=Math.sqrt(votes[i]*votes[j]);
-   nbr.sort((a,b)=>sim[b]-sim[a]||a-b);
-   for(const j of nbr.slice(0,10)){
-     scores[j]+=sim[j];if(sim[j]>best[j]){best[j]=sim[j];why[j]=i}
+ for(const [i,weight] of pref.weights){
+   // 切换评分策略时复用高分共现近邻，跨过 4 分阈值时清空。
+   let top=neighbors?.get(i);
+   if(!top){
+     const sim=new Float64Array(n);
+     for(const hist of fans[i])for(const [j,r] of hist)if(i!==j&&r>=4)sim[j]++;
+     const nbr=ids.filter(j=>sim[j]>0);
+     for(const j of nbr)sim[j]/=Math.sqrt(votes[i]*votes[j]);
+     nbr.sort((a,b)=>sim[b]-sim[a]||a-b);
+     top=nbr.slice(0,10).map(j=>[j,sim[j]]);
+     neighbors?.set(i,top);
+   }
+   for(const [j,similarity] of top){
+     const contribution=weight*similarity;
+     scores[j]+=contribution;
+     if(contribution>best[j]){best[j]=contribution;why[j]=i}
    }
  }
- const cf=hot.filter(i=>scores[i]>0).sort((i,j)=>scores[j]-scores[i]||i-j).slice(0,10);
- for(const j of hot){if(cf.length===10)break;if(!cf.includes(j))cf.push(j)}
- return {hot:hot.slice(0,10),cf,votes,scores,why};
+ // 净贡献为负或正负抵消的电影不能标成个性化推荐。
+ for(const j of ids)if(scores[j]<=1e-12){scores[j]=0;why[j]=0}
+ // 热度和个性化得分可能选出同一部电影的不同编号，两个榜单各自按排名去重。
+ const used=new Set();
+ const cf=takeUnique(eligible.filter(i=>scores[i]>0).sort((i,j)=>scores[j]-scores[i]||i-j),[],used);
+ const personal=cf.length;
+ takeUnique(popular,cf,used);
+ return {hot,cf,votes,scores,why,pref,personal};
 }
 function node(tag,text,cls=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
 function line(m,desc,number){
@@ -283,28 +344,38 @@ function historyList(){
  if(!box.childElementCount)box.append(node('p',h.size?'没有匹配项，请调整条件。':'暂无评分。','row'));
  box.scrollTop=pos
 }
-function showBasis(h,cf,why){
- const ratings=[...h.values()],likes=ratings.filter(r=>r>=4).length;
- const personal=cf.filter(m=>why[m]).length,pads=cf.length-personal;
+function showBasis(h,cf,personal,{likes,mean,rule,weights}){
+ const pads=cf.length-personal;
  const box=el('basis');
  box.replaceChildren(node('p','历史评分 '+h.size+' 条，其中 4～5 分 '+likes+' 条。'),
    node('strong','个性化推荐 '+personal+' 部 · 热门补位 '+pads+' 部','green'));
  let reason='';
  if(!cf.length)reason='暂无未评分的电影。';
  else if(!h.size)reason='暂无评分，按全站热度推荐。';
- else if(!likes){
-   const same=h.size>1&&new Set(ratings).size===1;
-   reason=(same?'所有评分相同，':'')+'没有 4～5 分记录，按热度推荐未评电影。';
- }else if(!personal)reason='高分电影的近邻中没有可推荐的未评电影，按热度补位。';
- else if(pads)reason='高分电影的未评近邻不足，其余按热度补位。';
+ else if(rule==='centered'&&!weights.length)reason='所有评分相同，无法区分相对偏好，按热度推荐未评电影。';
+ else if(rule==='binary'&&!likes)reason='没有 4～5 分记录，按热度推荐未评电影。';
+ else{
+   if(rule==='centered'){
+     reason=(!likes?'没有 4～5 分记录，':'')+'按相对偏好推荐。个人均分 '+mean.toFixed(2)+'，高于均分的电影加分，低于均分的电影减分。';
+   }else if(rule==='raw')reason='按原始评分加权，1～5 分都参与推荐。';
+   else reason='4～5 分等权参与推荐。';
+   if(!personal)reason+='没有可推荐的未评电影获得正分，按热度补位。';
+   else if(pads)reason+='正分的未评近邻不足，其余按热度补位。';
+ }
  if(reason)box.append(node('p',reason));
+ if(personal)box.append(node('p','ItemCF 每部电影取 10 个近邻。下方标出正向贡献最大的影片。'));
 }
 function render(msg){
  el('who').textContent='用户 '+user;historyList();
- const {hot,cf,votes,scores,why}=rank();
- showBasis(rows.get(user),cf,why);
+ const {hot,cf,votes,scores,why,pref,personal}=rank(),h=rows.get(user);
+ showBasis(h,cf,personal,pref);
  el('pop').replaceChildren(...hot.map((m,k)=>line(m,votes[m]+' 次高分',k+1)));
- el('cf').replaceChildren(...cf.map((m,k)=>line(m,why[m]?'个性化 · '+scores[m].toFixed(3)+'　因为喜欢《'+titles[why[m]]+'》':'热门补位 · '+votes[m]+' 次高分',k+1)));
+ el('cf').replaceChildren(...cf.map((m,k)=>{
+   if(k>=personal)return line(m,'热门补位 · '+votes[m]+' 次高分',k+1);
+   const source=why[m],rating=h.get(source);
+   const detail=pref.rule==='centered'?'高于均分':pref.rule==='raw'?'按评分加权':'高分记录';
+   return line(m,'个性化 · '+scores[m].toFixed(3)+'　《'+titles[source]+'》'+rating+' 分 · '+detail,k+1);
+ }));
  if(msg)el('note').textContent=msg+' 个性化榜有 '+cf.filter((m,k)=>last[k]!==m).length+' 个排名位置变化，新增 '+cf.filter(m=>!last.includes(m)).length+' 部。';
  last=cf
 }
@@ -318,6 +389,10 @@ document.querySelector('form').onsubmit=e=>{
  user=v;clearFilter();render();el('note').textContent='已加载用户 '+v+' 的记录。'+(rows.get(v).size?'调整任一评分即可重新推荐。':'当前没有可修改的评分。')
 };
 function applyFilter(){el('history').scrollTop=0;historyList()}
+el('weights').onchange=()=>{
+ const label=el('weights').selectedOptions[0].textContent;
+ render('用户 '+user+' 已切换至'+label+'。');
+};
 el('searchMode').onchange=()=>{el('search').placeholder=hints[el('searchMode').value];applyFilter()};
 el('threshold').onchange=applyFilter;el('search').oninput=applyFilter;el('reset').onclick=reset;
 function tab(b){el('results').hidden=!b;el('main').hidden=b;el('play').classList.toggle('on',!b);el('stats').classList.toggle('on',b)}
@@ -342,8 +417,14 @@ async function importZip(f){
    }
    pos+=46+len+u16(pos+30)+u16(pos+32)
  }
- let names=[''];for(const row of data['ml-100k/u.item']){let [i,t]=row.split('|');names[+i]=t}
- load(names,data['ml-100k/u.data'].map(row=>row.split('\t').slice(0,3).map(Number)),true)
+ const names=[''],metadata=[''],primary=new Map();
+ for(const row of data['ml-100k/u.item']){
+   const m=Number(row.slice(0,row.indexOf('|'))),key=row.slice(row.indexOf('|')+1);
+   names[m]=key.split('|',1)[0];metadata[m]=key;
+   if(!primary.has(key)||m<primary.get(key))primary.set(key,m);
+ }
+ const entities=metadata.map((key,m)=>m?primary.get(key):0);
+ load(names,data['ml-100k/u.data'].map(row=>row.split('\t').slice(0,3).map(Number)),true,[],entities)
 }
 el('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;tab(false);try{await importZip(f)}catch(err){el('note').textContent='导入失败。'+err.message+'。请用新版 Edge 或 Chrome。'}e.target.value=''};
 sample();
@@ -369,6 +450,16 @@ function validSnapshot(s){
         Math.abs(r.hits/(10*r.users)-r.precision)>1e-9||Math.abs(r.covered/1682-r.coverage)>1e-9)return false;
    }
  }
+ if(s.weights!==undefined)for(const d of ['ua','ub']){
+   const group=s.weights?.[d],users=s.models[d+'_fixed10'][1].users;
+   if(!Array.isArray(group)||group.length!==4)return false;
+   for(const [i,r] of group.entries()){
+     if(!r||r.strategy!==['adaptive','binary','raw','centered'][i]||typeof r.label!=='string'||
+        ![r.hits,r.covered,r.fallback_slots].every(count)||r.hits>users*10||r.covered>1682||r.fallback_slots>9430||
+        ![r.precision,r.recall,r.ndcg].every(v=>Number.isFinite(v)&&v>=0&&v<=1)||
+        Math.abs(r.hits/(10*users)-r.precision)>1e-9)return false;
+   }
+ }
  for(const mode of ['independent','mixed']){
    const rows=s.timing?.[mode];
    if(!Array.isArray(rows)||rows.length!==12)return false;
@@ -388,7 +479,7 @@ try{
  if(snapshot!=null&&!validSnapshot(snapshot))throw Error('摘要字段不完整');
  showSnapshot(snapshot);
 }catch(error){
- for(const id of ['study','archive','baseOnly'])if(el(id))el(id).hidden=true;
+ for(const id of ['study','baselineNav','baseOnly'])if(el(id))el(id).hidden=true;
  delete el('results').dataset.batch;
  el('batchLabel').textContent='';
  el('studyNote').textContent='实验摘要不完整或格式有误。请重新解压同批网页和数据文件。评分与推荐仍可使用。';

@@ -10,7 +10,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from prepare import prepare, ROOT, SHA, new_output, staged_output, unused_path, result_source
+from prepare import prepare, ROOT, SHA, new_output, staged_output, unused_path
 
 C_FILES = ('ratings.c','stores.c','stores.h')
 
@@ -93,7 +93,7 @@ def main():
     mode.add_argument('--stage3', action='store_true', help='复核第二阶段批次和交互，默认使用内存 SQLite')
     parser.add_argument('--sql', action='store_true', help='基线或第三阶段使用 SQL Server')
     parser.add_argument('--output', type=Path, help='新输出目录，省略时在 runs 下创建独立批次')
-    parser.add_argument('--input', type=Path, help=f'第三阶段读取的批次或第二阶段目录，默认 {result_source().relative_to(ROOT)}')
+    parser.add_argument('--input', type=Path, help='--stage2 复用已有批次的冻结参数，--stage3 复核指定批次')
     parser.add_argument('--task', choices=('database','console','browser'),action='append',
                         help='第三阶段可重复选择任务，默认全部执行')
     args = parser.parse_args()
@@ -101,8 +101,10 @@ def main():
         parser.error('--console、--structures 或 --stage2 不能与 --sql 同时使用')
     if args.console and args.output:
         parser.error('--console 不产生实验结果，不能配合 --output')
-    if not args.stage3 and (args.input or args.task):
-        parser.error('--input 和 --task 仅适用于 --stage3')
+    if args.input and not (args.stage2 or args.stage3):
+        parser.error('--input 仅适用于 --stage2 或 --stage3')
+    if args.task and not args.stage3:
+        parser.error('--task 仅适用于 --stage3')
     if args.sql and args.task and 'database' not in args.task:
         parser.error('--sql 需要 database 任务')
     label = ('stage3' if args.stage3 else 'stage2' if args.stage2 else
@@ -122,7 +124,7 @@ def main():
         return
     if args.stage2 or args.structures:
         import stage2
-        stage2.run(program, info, output, structures_only=args.structures)
+        stage2.run(program, info, output, structures_only=args.structures, frozen_from=args.input)
     else:
         baseline(program,info,output,use_sql=args.sql)
 

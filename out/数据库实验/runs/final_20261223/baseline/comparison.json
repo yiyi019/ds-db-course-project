@@ -1,0 +1,11 @@
+{
+  "best": 10,
+  "better": 407,
+  "equal": 410,
+  "worse": 117,
+  "counterexample": {
+    "relevant": 6,
+    "popular_hits": 3,
+    "cf_hits": 0
+  }
+}

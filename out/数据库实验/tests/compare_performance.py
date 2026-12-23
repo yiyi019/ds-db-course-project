@@ -1,4 +1,4 @@
-"""复算 C11 优化前后的两批计时。运行 python -B tests/compare_performance.py。
+"""复算 C11 优化前后的两批计时。运行 python -B tests/compare_performance.py 计时目录。
 目录中 bench.csv、repeat.csv 为优化后两轮，before/ 中为优化前两轮。
 默认输出 CSV 到标准输出，使用 --output 只写入一个尚不存在的文件。
 """
@@ -78,7 +78,7 @@ def write(stream,rows):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('folder',type=Path,nargs='?',default=ROOT/'results_c11_optimized')
+    parser.add_argument('folder',type=Path,help='含优化后两次计时和 before 子目录的路径')
     parser.add_argument('--output',type=Path)
     args = parser.parse_args()
     rows = compare(args.folder)

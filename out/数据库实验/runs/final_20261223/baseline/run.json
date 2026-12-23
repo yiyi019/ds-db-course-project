@@ -1,0 +1,40 @@
+{
+  "dataset_sha256": "50d2a982c66986937beb9ffb3aa76efe955bf3d5c6b761f4e3a7cd717c6a3229",
+  "build": {
+    "language": "C11",
+    "source_sha256": {
+      "ratings.c": "da16dd4c34c6399d2b203c38a05fb77bbb0fd435bd276d31926cf5918e545cfa",
+      "stores.c": "9d132b5552257f77b0df9cb765640fef56779b6ef70e053cfedcffa810c79cb3",
+      "stores.h": "f9bdc0811a311416dee49c0b41178b0f7488ed9daeda8d0d2e4539f0c5587b63"
+    },
+    "platform": "darwin",
+    "machine": "arm64",
+    "flags": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-pedantic-errors"
+    ],
+    "compiler": "/usr/bin/cc",
+    "compiler_version": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "binary_sha256": "f1cecf44b50fd36a873a86dc68fa0c127707d4e79abe8cdb654d56ebeac34386"
+  },
+  "sql": false,
+  "outputs": {
+    "01_双击演示.html": "dabd60b817479bfc886dfa1f138f2d654b5a8d5fdafcf30b5e6bdcf607bb1b85",
+    "bench.csv": "fe6c7e0a694266a241443dad0055b9ca770a52b1e1f70d90c87bef04600e0af7",
+    "build.json": "46c97b2585f93929f86258e22d1711b54d69c78b20b1171db2fc29f225267e8a",
+    "clean.json": "694e44ee9e37651a4b380720393510288ee104c1754a266f81b8e9408cf1cc35",
+    "comparison.json": "7449f291349849d972508c829618b4623328544847ca88451e2aa0b1992f1a80",
+    "data/c_top.csv": "4bdb0031cf0972b15372bb4f14526ce7645304c185fdf217f4e266260466f8f7",
+    "median.csv": "c4f809dca7c3bd0f5f4d2dca69fc17bf3ca3f2ed09b371e7bf4c159ca6be1c21",
+    "memory.png": "593496a5a1da6850a28ceb30c1b6c697e9133dc638c7f5a7e593c8a5309e923e",
+    "metrics.csv": "7264c23cd6a423ed8ddfc626868c8a8475c383a9bef0cfb32b7cf95a3a2277f0",
+    "summary.js": "d4868535e03134f6d0c288e1eeb6f05f1a099e67b38f9fca74fe0587c618f27e",
+    "test.png": "439b177261c571358002b5d87deca48948bb7d76c2120a0a09c444c073780c6e",
+    "timing.png": "038228e0ffc6d31b1d26d14914b767ea30a811aae60056ba7ac5bfd750c9d3e4",
+    "validation.png": "773f6367195418f03e0f1c2324bab7f2227f802e962f67f28832e24fbc70b96d"
+  },
+  "postprocess": "exact-metadata-v1"
+}

@@ -13,7 +13,7 @@ from contextlib import closing
 import db
 from integrity import verify_batch
 from model import METHODS, POPULAR, ITEM, Recommender
-from prepare import ROOT, SHA, prepare, validate_split, staged_output, unused_path, result_source
+from prepare import ROOT, SHA, POSTPROCESS, prepare, validate_split, staged_output, unused_path, result_source
 from stage2 import model_hashes, validation_grid, score, write_json, write_rows
 
 
@@ -32,12 +32,15 @@ def verify_manifest(folder):
 def load_batches(folder, held_out):
     meta = verify_manifest(folder)
     clean = json.loads((folder/'clean.json').read_bytes())
+    version = 2 if clean.get('postprocess')==POSTPROCESS else 1
+    if clean.get('postprocess')!=meta.get('postprocess') or clean.get('postprocess') not in (None,POSTPROCESS):
+        raise ValueError('批次去重规则与清洗记录不一致')
     plan_data = (folder/'selection.json').read_bytes()
     plan = json.loads(plan_data)
     if (clean['sha256']!=SHA or hashlib.sha256(plan_data).hexdigest()!=meta['splits']['selection_sha256']
             or plan['validation_sha256']!=hashlib.sha256((folder/'validation.csv').read_bytes()).hexdigest()
             or (plan['K'],plan['positive_at'],plan['seed'])!=(10,4,42)
-            or set(plan['profiles'])!={'fixed10','selected'} or meta['models']!={m:1 for m in METHODS}
+            or set(plan['profiles'])!={'fixed10','selected'} or meta['models']!={m:version for m in METHODS}
             or plan['profiles']['fixed10']!={m:0 if m==POPULAR else 10 for m in METHODS}
             or set(plan['profiles']['selected'])!=set(METHODS)):
         raise ValueError('第二阶段数据、模型版本或选参记录不匹配')
@@ -91,7 +94,8 @@ def load_batches(folder, held_out):
 
 def check_scores(batches, split, train, truth):
     """从评分原始记录重算每个用户的名次和得分，写入首个批次前完成。"""
-    model = Recommender(train)
+    version = batches[split,'fixed10'][0]['versions'][ITEM]
+    model = Recommender(train,aliases={} if version==1 else None)
     by_user = [set() for _ in range(944)]
     for u,m in truth:
         by_user[u].add(m)
@@ -197,6 +201,7 @@ def verify_runs(con, folder, archive, source):
         count += db.readback(con,run,(SHA,*key,42,10,4),models,expected)
     audits = check_queries(con,runs,batches)
     return dict(engine='SQLite' if isinstance(con,sqlite3.Connection) else 'SQL Server',
+                entity_filter_checked=batches['ua','fixed10'][0]['versions'][ITEM]==2,
                 schema_version=3,rounds=2,batches=len(runs),model_results=len(audits),readback_rows=count,
                 forbidden_seen=sum(r['forbidden_seen'] for r in audits),constraints=checks,
                 scores_recomputed=sum(len(row) for config,_ in batches.values()

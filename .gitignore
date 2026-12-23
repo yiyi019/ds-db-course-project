@@ -9,6 +9,7 @@ __pycache__/
 .venv/
 node_modules/
 build/
+.build/
 *.o
 *.exe
 *.log
@@ -25,21 +26,19 @@ ml-100k/
 *.pdf
 /代码评审与改进建议.md
 /out/历史归档/
+/out/提交版/
 /out/05_项目解析与源码导读.html
+/out/待定版文档/
+/out/ppt_workspace/
+/out/数据库实验/report/
 /out/数据库实验/data/
 
 # 只跟踪演示页面和默认控制台依赖的固定批次文件。
 /out/数据库实验/results_*/
-/out/数据库实验/results/*
-!/out/数据库实验/results/*.png
+/out/数据库实验/results/
 /out/数据库实验/runs/*
-!/out/数据库实验/runs/review6_20261219_174154/
-/out/数据库实验/runs/review6_20261219_174154/*
-!/out/数据库实验/runs/review6_20261219_174154/verification.json
-!/out/数据库实验/runs/review6_20261219_174154/stage2/
-!/out/数据库实验/runs/review6_20261219_174154/charts/
-!/out/数据库实验/runs/review6_20261219_174154/baseline/
-/out/数据库实验/runs/review6_20261219_174154/baseline/*
-!/out/数据库实验/runs/review6_20261219_174154/baseline/*.html
-!/out/数据库实验/runs/review6_20261219_174154/baseline/*.png
-!/out/数据库实验/runs/review6_20261219_174154/baseline/summary.js
+
+# 正式发布目录只含校验过的结果和两模型基线。保留原始评分排除规则。
+!/out/数据库实验/runs/final_20261223/
+/out/数据库实验/runs/final_20261223/*/data/*
+!/out/数据库实验/runs/final_20261223/*/data/c_top.csv

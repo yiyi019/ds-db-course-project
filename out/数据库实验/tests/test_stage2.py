@@ -19,12 +19,42 @@ sys.path.insert(0,str(ROOT/'src'))
 sys.path.insert(0,str(ROOT/'experiments'))
 import benchmarks
 import rating_weights
-from prepare import result_source
+from prepare import prepare, result_source, POSTPROCESS, MOVIE_ALIASES, movie_aliases
 from model import POPULAR, ITEM, IUF, WEIGHTED, METHODS, Recommender
 import stage2
 
 
 class RecommendationTests(unittest.TestCase):
+    def test_alias_identity_uses_complete_metadata(self):
+        items = [['4','Title','1999','url','1'],['1','Title','1999','url','1'],
+                 ['2','Title','1999','url','0'],['3','Title','1999','other','1']]
+        self.assertEqual(movie_aliases(items),{4:1})
+        self.assertRaises(ValueError,Recommender,[],(2,3),aliases={2:1,3:2})
+        self.assertRaises(ValueError,Recommender,[],(2,3),aliases={4:1})
+
+    def test_rerank_before_truncation_and_popular_fill(self):
+        # 2、3 是同一部电影，3 的相似度高，2 的热度高。6 是已评影片 5 的别名。
+        train = [(1,1,5),(1,5,2),(2,1,5),(2,2,5),(2,3,5),(2,4,5),(2,6,5),
+                 (3,2,5),(4,2,4),(3,4,4),(4,6,5),(4,7,5)]
+        model = Recommender(train,(4,8),aliases={3:2,6:5})
+        old = Recommender(train,(4,8))
+        np.testing.assert_array_equal(model.ratings,old.ratings)
+        np.testing.assert_array_equal(model.neighbors(False)[0],old.neighbors(False)[0])
+        self.assertEqual(model.recommend(POPULAR,0,4,user_id=1)[0][0],[(2,3),(4,2),(7,1),(8,0)])
+        for method in METHODS[1:]:
+            for key in (None,'adaptive','binary','raw','centered'):
+                with self.subTest(method=method,key=key):
+                    full,fp = model.recommend(method,7,10,weights=key)
+                    single,pads = model.recommend(method,7,10,user_id=1,weights=key)
+                    self.assertEqual((full[0],fp[0]),(single[0],pads[0]))
+                    self.assertEqual([m for m,_ in single[0]],[3,4,7,8])
+                    self.assertEqual(pads,[2])
+                    top,pads=model.recommend(method,7,2,user_id=1,weights=key)
+                    self.assertEqual(top[0],single[0][:2])
+                    self.assertEqual(pads,[0])
+        empty = Recommender([(1,1,4),(1,3,1)],(1,3),aliases={2:1})
+        self.assertEqual(empty.recommend(ITEM,2),([[]],[0]))
+
     def test_iuf_high_scores_only_and_original_denominator(self):
         # 用户 1、2 都喜欢电影 1、2，另有一次低分仅影响已评过滤。
         rows = [(1,1,4),(1,2,5),(1,3,1),(2,1,5),(2,2,4),(2,3,5),(3,1,4)]
@@ -46,6 +76,25 @@ class RecommendationTests(unittest.TestCase):
         self.assertEqual([i for i,_ in normal[0]],[3,4])
         self.assertEqual([i for i,_ in weighted[0]],[4,3])
         self.assertAlmostEqual(weighted[0][0][1],2*normal[0][1][1])
+        for method in METHODS:
+            L = 0 if method==POPULAR else 2
+            original = m.recommend(method,L)
+            self.assertEqual(m.recommend(method,L,weights='adaptive'),original)
+            for key in ('raw','centered','binary'):
+                m.recommend(method,L,weights=key)
+            self.assertEqual(m.recommend(method,L),original)
+        self.assertEqual(m.recommend(WEIGHTED,2,k=2,weights='binary')[0],normal)
+        self.assertRaises(ValueError,m.recommend,ITEM,2,weights='bad')
+
+    def test_centered_cancellation_and_fallback_scores(self):
+        # 电影 3 获得大小相等的正负贡献，电影 4 只有负贡献。
+        m = Recommender([(1,1,3),(1,2,1),(2,1,5),(2,2,5),(2,3,5),
+                         (3,1,5),(3,5,5),(4,2,5),(4,4,5)],(4,5))
+        for strategy in ('adaptive','centered'):
+            items,pads = m.recommend(ITEM,4,user_id=1,weights=strategy)
+            self.assertEqual(pads,[2])
+            self.assertEqual(items[0][0][0],5)
+            self.assertEqual(items[0][1:],[(3,0.),(4,0.)])
 
     def test_fallback_and_empty_truth(self):
         m = Recommender([(1,1,2),(2,2,4),(2,3,4)],(2,5))
@@ -111,10 +160,25 @@ class RatingWeightTests(unittest.TestCase):
             self.assertEqual(marker.read_bytes(),b'keep')
 
     def test_weight_results_and_formal_baselines(self):
+        self.verify_run(by_id=True)
+
+    def test_weight_results_with_entity_filter(self):
+        self.verify_run(by_id=False)
+
+    def verify_run(self,by_id):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)/'weights'
-            rating_weights.run(out)
+            rating_weights.run(out,by_id=by_id)
+            # 用官方原包现算未指定策略的 ItemCF，对照显式二值策略的全部榜单。
+            inputs = Path(tmp)/'inputs'
+            archive = prepare(inputs,offline=True)
+            controls = {}
+            for d,s,train,test in rating_weights.partitions(inputs/'data',archive):
+                base = Recommender((r[:3] for r in train),aliases={} if by_id else None)
+                ref,lists,_,_ = stage2.score(base,ITEM,10,stage2.holdout(test,943),len(test))
+                controls[d,s] = ref,[' '.join(str(m) for m,_ in items) for items in lists]
             summary = json.loads((out/'summary.json').read_bytes())
+            self.assertEqual(summary['postprocess'],'movie_id' if by_id else POSTPROCESS)
             for name,sha in summary['output_sha256'].items():
                 self.assertEqual(digest(out/name),sha)
             metrics = read_csv(out/'metrics.csv')
@@ -144,6 +208,8 @@ class RatingWeightTests(unittest.TestCase):
                 ids = r['top10'].split()
                 self.assertEqual(len(ids),10)
                 self.assertEqual(len(set(ids)),10)
+                if not by_id:
+                    self.assertEqual(len({MOVIE_ALIASES.get(int(m),int(m)) for m in ids}),10)
                 self.assertEqual(int(r['fallback_slots'])+int(r['personalized']),10)
                 covered.update(ids)
             self.assertEqual(len(covered),int(row['covered']))
@@ -156,11 +222,12 @@ class RatingWeightTests(unittest.TestCase):
                     self.assertEqual(a['top10'],ref['top10'])
                     self.assertEqual(a['fallback_slots'],ref['fallback_slots'])
             if k=='binary':
-                path = result_source()/('validation.csv' if s=='V' else 'metrics.csv')
-                ref, = [r for r in read_csv(path) if r['dataset']==d and r['method']==ITEM
-                        and r['L']=='10' and r.get('profile','fixed10')=='fixed10']
+                ref,expected = controls[d,s]
+                self.assertEqual([r['top10'] for r in records],expected)
                 for field in ('hits','users','covered','fallback_slots','precision','recall','ndcg'):
                     self.assertAlmostEqual(float(ref[field]),float(row[field]))
+            if k=='binary' and not by_id and s=='T':
+                self.assertEqual(int(row['hits']),{'ua':1158,'ub':1153}[d])
 
 
 class ExperimentTests(unittest.TestCase):
@@ -170,7 +237,21 @@ class ExperimentTests(unittest.TestCase):
         if not cls.out.is_dir() and 'T1_STAGE2_DIR' not in os.environ:
             raise unittest.SkipTest('尚未生成第二阶段实测结果，请先运行 src/run.py --stage2')
         cls.plan = json.loads((cls.out/'selection.json').read_text(encoding='utf8'))
+        cls.dedup = json.loads((cls.out/'clean.json').read_bytes()).get('postprocess')==POSTPROCESS
         cls.metrics = read_csv(cls.out/'metrics.csv')
+
+    def test_reuse_frozen_plan_only_from_verified_batch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp)
+            stage2.reuse_plan(self.out,dest)
+            for name in ('validation.csv','selection.json'):
+                self.assertEqual((dest/name).read_bytes(),(self.out/name).read_bytes())
+            # 只有两张选参表的目录不足以证明其来源。
+            target = dest/'output'
+            target.mkdir()
+            with self.assertRaisesRegex(ValueError,'缺少实验摘要清单'):
+                stage2.reuse_plan(dest,target)
+            self.assertEqual(list(target.iterdir()),[])
 
     def test_benchmark_completeness(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -209,6 +290,8 @@ class ExperimentTests(unittest.TestCase):
 
     def test_fixed_baselines_and_counterexamples(self):
         expected = {POPULAR:(696,90), ITEM:(1160,394), IUF:(1296,371), WEIGHTED:(1264,407)}
+        if self.dedup:
+            expected = {POPULAR:(696,90), ITEM:(1158,398), IUF:(1296,367), WEIGHTED:(1260,403)}
         actual = {r['method']:(int(r['hits']),int(r['covered'])) for r in self.metrics
                   if r['dataset']=='ua' and r['profile']=='fixed10'}
         self.assertEqual(actual,expected)
@@ -258,6 +341,8 @@ class ExperimentTests(unittest.TestCase):
         self.assertFalse(tests[0] & tests[1])
 
     def verify_lists(self,name,base,held):
+        entity = lambda m: MOVIE_ALIASES.get(m,m)
+        rated = {(u,entity(m)) for u,m in base} if self.dedup else set()
         relevant = [0]*944
         for (u,m),r in held.items():
             relevant[u] += int(r>=4)
@@ -277,6 +362,9 @@ class ExperimentTests(unittest.TestCase):
                     self.assertEqual([int(r['rank']) for r in row],list(range(1,11)))
                     self.assertEqual(len(set(ids)),10)
                     self.assertTrue(all(1<=m<=1682 and (u,m) not in base for m in ids))
+                    if self.dedup:
+                        self.assertEqual(len({entity(m) for m in ids}),10)
+                        self.assertFalse(any((u,entity(m)) in rated for m in ids))
                     coverage.update(ids)
                     pad = [int(r['is_fallback']) for r in row]
                     self.assertEqual(pad,sorted(pad))

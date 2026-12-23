@@ -8,10 +8,32 @@ from urllib.request import urlopen
 
 ROOT=Path(__file__).resolve().parents[1]
 DATA=ROOT/'data'
-# 正式批次由项目指定。新实验和临时输出不会改变默认展示。
-DEFAULT_BATCH=ROOT/'runs'/'review6_20261219_174154'
+
+# 只指定正式批次。其他实验通过 --input 显式读取。
+DEFAULT_BATCH=ROOT/'runs'/'final_20261223'
 URL='https://files.grouplens.org/datasets/movielens/ml-100k.zip'
 SHA='50d2a982c66986937beb9ffb3aa76efe955bf3d5c6b761f4e3a7cd717c6a3229'
+
+
+# 由上述 SHA 锁定的 u.item 生成，供只有已校验 CSV 或 SQL 的会话使用。
+# 代表编号仅用于判断是否为同一部电影，实际得分、展示和命中仍用候选原编号。
+MOVIE_ALIASES = {
+    268: 246, 303: 297, 348: 329, 500: 304, 670: 573, 680: 266,
+    865: 305, 881: 876, 1003: 878, 1257: 1256, 1606: 309, 1607: 1395,
+    1617: 1175, 1625: 1477, 1650: 1645, 1654: 1234, 1658: 711, 1680: 1429,
+}
+POSTPROCESS = 'exact-metadata-v1'
+
+
+def movie_aliases(items):
+    """按编号之外的所有原始字段精确匹配，最小编号作为组标识。"""
+    primary,aliases = {},{}
+    for row in sorted(items,key=lambda r:int(r[0])):
+        mid = int(row[0])
+        representative = primary.setdefault(tuple(row[1:]),mid)
+        if representative!=mid:
+            aliases[mid] = representative
+    return aliases
 
 
 def result_source(source=None, *, baseline=False):
@@ -78,7 +100,11 @@ def prepare(destination=ROOT,*,offline=False):
         def read(file,sep='|'):
             return [x.split(sep) for x in z.read('ml-100k/'+file).decode('latin1').splitlines() if x]
         users=[(int(u),int(a),s,j) for u,a,s,j,_ in read('u.user')]
-        movies=[(int(r[0]),r[1],datetime.strptime(r[2],'%d-%b-%Y').date().isoformat() if r[2] else '') for r in read('u.item')]
+        items=read('u.item')
+        aliases=movie_aliases(items)
+        if aliases!=MOVIE_ALIASES:
+            raise ValueError('原始电影元数据与离线映射不一致')
+        movies=[(int(r[0]),r[1],datetime.strptime(r[2],'%d-%b-%Y').date().isoformat() if r[2] else '') for r in items]
         def ratings(name): return [tuple(map(int,r)) for r in read(name,'\t')]
         allrows,base,test=map(ratings,('u.data','ua.base','ua.test'))
     uid={r[0] for r in users}
@@ -98,6 +124,7 @@ def prepare(destination=ROOT,*,offline=False):
     for rows in by_user.values(): val.update(rng.sample(rows,round(len(rows)*.2)))
     test=set(test)
     save(data/'users.csv','user_id,age,gender,occupation',users)
+    save(data/'aliases.csv','movie_id,entity_id',aliases.items())
     save(data/'movies.csv','movie_id,title,release_date',movies)
     head='user_id,movie_id,rating,timestamp'
     save(data/'ratings.csv',head,allrows)
@@ -105,6 +132,7 @@ def prepare(destination=ROOT,*,offline=False):
     save(data/'split.csv','user_id,movie_id,part',[(r[0],r[1],'T' if r in test else 'V' if r in val else 'A') for r in allrows])
     titles = Counter(t for _,t,_ in movies)
     stats=dict(sha256=SHA,users=len(users),movies=len(movies),raw=len(allrows),clean=len(seen),
+               entities=len(movies)-len(aliases),postprocess=POSTPROCESS,
                duplicate_title_groups=sum(count>1 for count in titles.values()),
                duplicate_title_movies=sum(count for count in titles.values() if count>1),
                unknown_title_ids=[m for m,t,_ in movies if t.strip().casefold()=='unknown'],

@@ -5,15 +5,22 @@ from contextlib import closing,redirect_stdout
 from pathlib import Path
 import benchmarks
 from integrity import verify_batch
-from model import ITEM, POPULAR, IUF, WEIGHTED, METHODS, Recommender
+from model import ITEM, POPULAR, IUF, WEIGHTED, METHODS, DEFAULT_WEIGHTS, WEIGHT_LABELS, Recommender
 from prepare import DATA, prepare, result_source
 
 
 class RatingSession:
-    def __init__(self,scores,shape=(943,1682)):
+    def __init__(self,scores,shape=(943,1682),*,weights=DEFAULT_WEIGHTS,aliases=None):
         self.original = dict(scores)
         self.shape = shape
+        self.aliases = aliases
+        self.set_weights(weights)
         self.reset()
+
+    def set_weights(self,weights):
+        if weights not in WEIGHT_LABELS:
+            raise ValueError('未知评分策略')
+        self.weights = weights
 
     def reset(self):
         self.by_user = defaultdict(dict)
@@ -41,34 +48,47 @@ class RatingSession:
         if (old>=4)!=(r>=4):
             self.model = None
         elif self.model is not None:
-            # 4 与 5 的互改只影响加权模型的个人偏好强度。
+            # 未跨阈值时相似度不变，但低分互改也会影响个人均分。
+            self.model.ratings[u-1,m-1] = r
             self.model.strength[u-1,m-1] = max(0,r-3)
 
     def recommend(self,u,method,L,k=10):
         if self.model is None:
             rows = ((uid,m,r) for uid,h in self.by_user.items() for m,r in h.items())
-            self.model = Recommender(rows,self.shape)
-        return self.model.recommend(method,L,k,user_id=u)[0][0]
+            self.model = Recommender(rows,self.shape,aliases=self.aliases)
+        return self.model.recommend(method,L,k,user_id=u,weights=self.weights)[0][0]
 
 
-def describe_recommendations(ratings, personalized, total):
+def describe_recommendations(ratings, personalized, total, weights, method):
     """用完整历史解释当前榜单，筛选和显示精度均不影响统计。"""
     likes = sum(r>=4 for r in ratings)
     counts = (f'历史评分 {len(ratings)} 条，其中 4～5 分 {likes} 条。'
               f'个性化推荐 {personalized} 部，热门补位 {total-personalized} 部。')
-    reason = ''
+    centered = weights=='centered' or (weights=='adaptive' and not likes)
+    prefix = WEIGHT_LABELS[weights]+' · '
     if not total:
         reason = '暂无未评分的电影。'
     elif not ratings:
         reason = '暂无评分，按全站热度推荐。'
-    elif not likes:
-        same = len(ratings)>1 and len(set(ratings))==1
-        reason = ('所有评分相同，' if same else '')+'没有 4～5 分记录，按热度推荐未评电影。'
-    elif not personalized:
-        reason = '高分电影的近邻中没有可推荐的未评电影，按热度补位。'
-    elif personalized<total:
-        reason = '高分电影的未评近邻不足，其余按热度补位。'
-    return counts+reason
+    elif centered and len(set(ratings))==1:
+        reason = '所有评分相同，无法区分相对偏好，按热度推荐未评电影。'
+    elif weights=='binary' and not likes:
+        reason = '没有 4～5 分记录，按热度推荐未评电影。'
+    else:
+        if centered:
+            mean = sum(ratings)/len(ratings)
+            reason = ('没有 4～5 分记录，' if not likes else '')+f'按相对偏好推荐，个人均分 {mean:.2f}。'
+        elif weights=='raw':
+            reason = '按原始评分加权，1～5 分都参与推荐。'
+        elif weights=='adaptive' and method==WEIGHTED:
+            reason = '4 分权重为 1，5 分权重为 2。'
+        else:
+            reason = '4～5 分等权参与推荐。'
+        if not personalized:
+            reason += '没有可推荐的未评电影获得正分，按热度补位。'
+        elif personalized<total:
+            reason += '正分的未评近邻不足，其余按热度补位。'
+    return prefix+counts+reason
 
 
 def print_recommendations(session,u,method,L,titles):
@@ -81,7 +101,7 @@ def print_recommendations(session,u,method,L,titles):
         return
     # 正式协同过滤模型只选正分候选，末尾的热门补位得分为零。
     personalized = sum(score>0 for _,score in items)
-    print(describe_recommendations(session.by_user[u].values(),personalized,len(items)))
+    print(describe_recommendations(session.by_user[u].values(),personalized,len(items),session.weights,method))
     for rank,(i,score) in enumerate(items,1):
         print(rank,titles[i],f'个性化 · 得分 {score:.3f}' if score>0 else '热门补位')
 
@@ -189,6 +209,8 @@ def main():
     mode.add_argument('--sql',action='store_true')
     mode.add_argument('--results-only',action='store_true',help='只查看计时和评估，不加载原始评分')
     parser.add_argument('--method',choices=(ITEM,IUF,WEIGHTED),default=ITEM)
+    parser.add_argument('--weights',choices=tuple(WEIGHT_LABELS),default=DEFAULT_WEIGHTS,
+                        help='交互评分策略，默认 adaptive。热门榜和离线评估不受影响')
     parser.add_argument('--profile',choices=('baseline','fixed10','selected'),
                         help='默认固定 10 个近邻，selected 使用验证集选参，baseline 读取两模型基线')
     parser.add_argument('--input',type=Path,help='批次根目录或实验目录，默认正式批次的 stage2')
@@ -210,20 +232,37 @@ def main():
         parser.error(str(exc))
     print('实验记录',source,args.profile,args.method,f'L={L}')
     session=None
+    last_user=None
     if loaded is None:
         if not args.results_only:
             print('未找到评分数据，已切换到只读模式。完整交互需要本地 ml-100k.zip。')
         menu='7 计时  8 评估  0 退出'
     else:
         titles,scores=loaded
-        session=RatingSession(scores)
-        menu='1 历史  2 电影  3 高分  4 改分  5 热门  6 个性推荐  7 计时  8 评估  9 重置  0 退出'
+        session=RatingSession(scores,weights=args.weights)
+        menu='1 历史  2 电影  3 高分  4 改分  5 热门  6 个性推荐  7 计时  8 评估  9 重置  10 评分策略  0 退出'
     while True:
         try:
-            op=input(f'\n{menu}\n选择 > ').strip()
+            current=f'当前评分策略 · {WEIGHT_LABELS[session.weights]}\n' if session else ''
+            op=input(f'\n{menu}\n{current}选择 > ').strip()
             if op=='0':break
             if session is None and op not in ('7','8'):
                 print('只读模式可选择 7、8 或 0。');continue
+            if op=='10':
+                choices={str(i):key for i,key in enumerate(WEIGHT_LABELS,1)}
+                print('  '.join(f'{i} {WEIGHT_LABELS[k]} ({k})' for i,k in choices.items()))
+                choices.update({label:key for key,label in WEIGHT_LABELS.items()})
+                choice=input('策略编号或名称，回车取消 > ').strip().lower()
+                if not choice:continue
+                key=choices.get(choice,choice)
+                if key not in WEIGHT_LABELS:
+                    print('策略无效，已保留当前选择。');continue
+                session.set_weights(key)
+                print('当前评分策略',WEIGHT_LABELS[key])
+                if last_user is not None:
+                    print('重新推荐 · 用户',last_user)
+                    print_recommendations(session,last_user,args.method,L,titles)
+                continue
             if op=='9':
                 session.reset();print('已重置评分');continue
             if op in ('7','8'):
@@ -242,6 +281,7 @@ def main():
             if op not in ('1','3','4','5','6'):raise ValueError()
             u=int(input('用户编号 1～943 > '))
             if not 1<=u<=943:raise ValueError()
+            last_user=u
             if op in ('1','3'):
                 history=session.history(u,1 if op=='1' else 4)
                 if not history:

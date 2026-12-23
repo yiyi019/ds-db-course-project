@@ -20,6 +20,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 import charts
+import console
 import db
 import model
 import prepare
@@ -144,8 +145,9 @@ class DatabaseTests(unittest.TestCase):
 
 class ChartTests(unittest.TestCase):
     def setUp(self):
-        self.bench = charts.read(ROOT/'results/bench.csv')
-        self.metrics = charts.read(ROOT/'results/metrics.csv')
+        self.baseline = prepare.result_source(baseline=True)
+        self.bench = charts.read(self.baseline/'bench.csv')
+        self.metrics = charts.read(self.baseline/'metrics.csv')
 
     def test_shuffled_rows_and_new_store(self):
         rows = self.bench + [dict(r,store='extra') for r in self.bench if r['store']=='array']
@@ -183,7 +185,7 @@ class ChartTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp)
             for name in ['metrics.csv','bench.csv','comparison.json']:
-                shutil.copyfile(ROOT/'results'/name,out/name)
+                shutil.copyfile(self.baseline/name,out/name)
             charts.main(out)
             script = (out/'summary.js').read_text(encoding='utf8')
             summary = json.loads(script.split('=',1)[1].strip().rstrip(';'))
@@ -265,7 +267,14 @@ class BuildAndRankingTests(unittest.TestCase):
             self.skipTest('网页测试需要 Node.js 和 Playwright，请检查 NODE_PATH')
         expected = [[[m,int(score)] for m,score in row]
                     for row in model.predict(SAMPLE,0,shape=(4,1682))]
-        proc = subprocess.run(['node',str(ROOT/'tests/browser.cjs')],input=json.dumps(SAMPLE),
+        _,scores = console.load_scores(False)
+        session = console.RatingSession(scores)
+        weighted = {}
+        for key in model.WEIGHT_LABELS:
+            session.set_weights(key)
+            weighted[key] = {u:session.recommend(u,model.ITEM,10) for u in (1,40,42,656,685,943)}
+        payload = dict(sample=SAMPLE,weighted=weighted)
+        proc = subprocess.run(['node',str(ROOT/'tests/browser.cjs')],input=json.dumps(payload),
                               text=True,capture_output=True,timeout=60)
         self.assertEqual(proc.returncode,0,proc.stderr)
         self.assertEqual(json.loads(proc.stdout),expected)

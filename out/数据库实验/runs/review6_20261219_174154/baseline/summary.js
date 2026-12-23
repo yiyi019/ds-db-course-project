@@ -1,1 +1,0 @@
-window.movieLabResults = {"batch": "67f871ee35074d60a47a9048596aa39d", "trials": 5, "users": 934, "better": 409, "equal": 408, "worse": 117, "best": 10, "memory": 58.333499999999994, "recall": 8.391540056422222};

@@ -135,7 +135,7 @@ class BatchTests(unittest.TestCase):
         for source in (None,batch):
             self.assertEqual(prepare.result_source(source),batch/'stage2')
             self.assertEqual(prepare.result_source(source,baseline=True),batch/'baseline')
-        self.assertEqual(prepare.result_source(ROOT/'results'),ROOT/'results')
+        self.assertEqual(prepare.result_source(batch/'stage2'),batch/'stage2')
 
     def test_both_console_menus_use_one_source(self):
         for options,part,timing,metrics in [
@@ -151,7 +151,7 @@ class BatchTests(unittest.TestCase):
                 self.assertIn(timing,text)
                 self.assertIn(metrics,text)
                 self.assertEqual(text.count(str(prepare.DEFAULT_BATCH/part)),3)
-                self.assertNotIn('results_c11_optimized',text)
+                self.assertNotIn(str(prepare.DEFAULT_BATCH/('baseline' if part=='stage2' else 'stage2')),text)
 
     def test_stage3_uses_same_source(self):
         with tempfile.TemporaryDirectory() as tmp,patch('stage3.prepare'), \

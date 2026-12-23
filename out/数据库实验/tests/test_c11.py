@@ -147,6 +147,20 @@ class C11Tests(unittest.TestCase):
             self.assertEqual(self.invoke(name,'top 943 10','top 1 10','top 2 3'),
                              ['', '1681:1 1682:1', '1:1 2:1 3:1'])
 
+    def test_entity_top_keeps_original_votes_and_respects_edits(self):
+        path = self.root/'data/aliases.csv'
+        self.addCleanup(path.unlink,missing_ok=True)
+        self.write([(1,1,1,1),(2,2,5,1),(2,3,5,1),(3,2,4,1),(3,1,4,1)])
+        path.write_text('movie_id,entity_id\n2,1\n')
+        for name in STORES:
+            self.assertEqual(self.invoke(name,'top 1 2','top 4 2','set 3 2 1','top 4 2',
+                                         'get 1 1','get 1 2','top 3 2'),
+                             ['3:1 4:0','2:2 3:1','ok','1:1 3:1','1 (0 = missing)',
+                              '0 (0 = missing)','3:1 4:0'])
+        for invalid in ['2,1\n3,2','1,1','1683,1','2,0','2,1\n2,1']:
+            path.write_text('movie_id,entity_id\n'+invalid+'\n')
+            self.assertIn('Invalid movie alias',self.invoke('hash',success=False))
+
     def test_scan_remainders_and_binary_search_boundaries(self):
         # 包含 1 至 3 条尾记录、连续同一用户、首尾键及空用户区间。
         sample = [(943,1682,5,1),(2,8,4,1),(2,6,5,1),(1,1,2,1),

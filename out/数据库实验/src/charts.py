@@ -16,8 +16,8 @@ from matplotlib.ticker import PercentFormatter, FuncFormatter
 
 import benchmarks
 from integrity import verify_batch
-from prepare import ROOT, save, new_output, staged_output, result_source
-from model import NEIGHBORS, METHODS, POPULAR
+from prepare import ROOT, POSTPROCESS, save, new_output, staged_output, result_source
+from model import NEIGHBORS, METHODS, POPULAR, WEIGHT_LABELS
 from stage2 import GRID, validation_grid
 
 KEYS = ('lookup_ms', 'filter_ms', 'update_ms', 'top_ms', 'bytes')
@@ -233,7 +233,6 @@ def copy_page(out):
     page = ROOT/'01_双击演示.html'
     if page.is_file():
         html = page.read_text(encoding='utf8').replace('src="web/official.js"', 'src="./summary.js"')
-        html = html.replace('src="results/', 'src="./')
         (out/page.name).write_text(html,encoding='utf8')
 
 
@@ -265,6 +264,8 @@ def study_snapshot(source, groups, *, official=False):
             raise ValueError('同一对照组的评估人数不一致')
     snapshot = dict(kind='stage2',batch=source.parent.name if official else uuid.uuid4().hex,
                     official=official,models=models,timing=groups)
+    if (source/'clean.json').is_file() and json.loads((source/'clean.json').read_bytes()).get('postprocess')==POSTPROCESS:
+        snapshot['postprocess']=POSTPROCESS
     return snapshot,tests,validation
 
 
@@ -279,10 +280,31 @@ def official_script():
     folder = source.parent
     outputs = json.loads((folder/'verification.json').read_bytes())['outputs']
     for name,digest in outputs.items():
-        if name.startswith('charts/') and hashlib.sha256((folder/name).read_bytes()).hexdigest()!=digest:
+        if name.startswith(('charts/', 'rating_weights/')) and hashlib.sha256((folder/name).read_bytes()).hexdigest()!=digest:
             raise ValueError(f'正式批次文件已变化 {name}')
     groups = summarize(read(source/'bench.csv'))
     snapshot,_,_ = study_snapshot(source,groups,official=True)
+    # 仅正式页附带同批次的独立权重实验，单独导出四模型时不借用其他批次的数据。
+    name = 'rating_weights/metrics.csv'
+    if name in outputs:
+        weights = {}
+        for row in read(folder/name):
+            if row['split']!='T':
+                continue
+            d,key = row['dataset'],row['strategy']
+            if (d not in ('ua','ub') or key not in WEIGHT_LABELS or (d,key) in weights
+                    or (row['method'],row['L'],row['K'])!=('ItemCF','10','10')):
+                raise ValueError('正式批次评分权重方案无效')
+            item = {k:int(row[k]) for k in ('hits','covered','fallback_slots')}
+            item.update({k:float(row[k]) for k in ('precision','recall','ndcg')})
+            ref = snapshot['models'][d+'_fixed10'][1]
+            if int(row['users'])!=ref['users'] or (key=='binary' and any(
+                    item[k]!=ref[k] for k in ('hits','covered','precision','recall','ndcg'))):
+                raise ValueError('权重实验与四模型的 ItemCF 基线不匹配')
+            weights[d,key] = dict(strategy=key,label=WEIGHT_LABELS[key],**item)
+        if len(weights)!=2*len(WEIGHT_LABELS):
+            raise ValueError('正式批次评分权重记录不完整')
+        snapshot['weights'] = {d:[weights[d,key] for key in WEIGHT_LABELS] for d in ('ua','ub')}
     return summary_script(snapshot)
 
 

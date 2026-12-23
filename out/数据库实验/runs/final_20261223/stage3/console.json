@@ -1,0 +1,120 @@
+{
+  "users": 943,
+  "states": [
+    null,
+    [
+      1,
+      1,
+      4
+    ],
+    [
+      1,
+      1,
+      2
+    ],
+    [
+      1,
+      1,
+      3
+    ],
+    [
+      1,
+      2,
+      5
+    ],
+    "reset"
+  ],
+  "lists_checked": 28290,
+  "benchmark_method": "ItemCF",
+  "L": 10,
+  "weights": "adaptive",
+  "query_users": [
+    1,
+    42,
+    943
+  ],
+  "rounds": 5,
+  "unit": "ms/sequence",
+  "samples": {
+    "history": [
+      {
+        "full": 447.657625,
+        "cached": 0.199
+      },
+      {
+        "cached": 0.135167,
+        "full": 397.764792
+      },
+      {
+        "full": 402.273625,
+        "cached": 0.154959
+      },
+      {
+        "cached": 0.130209,
+        "full": 421.928
+      },
+      {
+        "full": 384.750292,
+        "cached": 0.151709
+      }
+    ],
+    "warm_top10": [
+      {
+        "full": 544.378958,
+        "cached": 1.209959
+      },
+      {
+        "cached": 1.2165,
+        "full": 544.74125
+      },
+      {
+        "full": 558.414792,
+        "cached": 1.313167
+      },
+      {
+        "cached": 1.24775,
+        "full": 532.109917
+      },
+      {
+        "full": 575.547708,
+        "cached": 1.247375
+      }
+    ],
+    "edit_and_reset": [
+      {
+        "full": 1105.091917,
+        "cached": 490.220292
+      },
+      {
+        "cached": 501.515209,
+        "full": 1076.47075
+      },
+      {
+        "full": 1130.536959,
+        "cached": 482.987083
+      },
+      {
+        "cached": 477.030708,
+        "full": 1081.664958
+      },
+      {
+        "full": 1151.634416,
+        "cached": 470.740042
+      }
+    ]
+  },
+  "medians": {
+    "history": {
+      "full": 402.273625,
+      "cached": 0.151709
+    },
+    "warm_top10": {
+      "full": 544.74125,
+      "cached": 1.247375
+    },
+    "edit_and_reset": {
+      "full": 1105.091917,
+      "cached": 482.987083
+    }
+  }
+}

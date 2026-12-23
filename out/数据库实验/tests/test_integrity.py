@@ -25,23 +25,28 @@ class ManifestTests(unittest.TestCase):
         self.work = Path(tmp.name)
         self.source = self.work/'experiment'
         self.target = self.work/'export'
+        # 只在临时副本中构造旧清单。清单版本与模型的去重规则相互独立。
         shutil.copytree(prepare.result_source(),self.source)
         self.path = self.source/'run.json'
         self.meta = json.loads(self.path.read_bytes())
 
-    def upgrade(self):
-        (self.source/'data').mkdir()
-        shutil.copyfile(prepare.result_source(baseline=True)/integrity.REFERENCE,
-                        self.source/integrity.REFERENCE)
-        self.meta.update(integrity.manifest(self.source,'stage2'))
+    def write_version(self,version):
+        for key in ('format_version','kind','output_sha256','reference_sha256'):
+            self.meta.pop(key,None)
+        if version==2:
+            self.meta.update(format_version=2,output_sha256=integrity.model_hashes(self.source))
+        elif version==3:
+            self.meta.update(integrity.manifest(self.source,'stage2'))
+        else:
+            self.assertEqual(version,1)
         stage2.write_json(self.path,self.meta)
+        self.assertEqual(stage3.verify_manifest(self.source),self.meta)
 
     def test_altered_recall_rejected_by_every_reader_in_v2_and_v3(self):
         path = self.source/'metrics.csv'
         original = path.read_bytes()
         for version in (2,3):
-            if version==3:
-                self.upgrade()
+            self.write_version(version)
             rows = charts.read(path)
             item = next(r for r in rows if (r['dataset'],r['profile'],r['method'])==
                         ('ua','fixed10','ItemCF'))
@@ -58,7 +63,7 @@ class ManifestTests(unittest.TestCase):
             path.write_bytes(original)
 
     def test_full_file_list_including_details_timings_and_reference(self):
-        self.upgrade()
+        self.write_version(3)
         expected = {*stage2.MODEL_FILES,'bench.csv','bench_summary.csv','hash_stats.csv',
                     'ua_users.csv','ub_users.csv','counterexamples.json','groups.csv','data/c_top.csv'}
         self.assertEqual(set(stage3.verify_manifest(self.source)['output_sha256']),expected)
@@ -78,7 +83,7 @@ class ManifestTests(unittest.TestCase):
                 stage2.write_json(self.path,self.meta)
 
     def test_no_downgrade_on_missing_or_invalid_metadata(self):
-        self.upgrade()
+        self.write_version(3)
         self.path.unlink()
         self.assertRaisesRegex(ValueError,'清单',charts.export,self.source,self.target)
         self.assertRaisesRegex(ValueError,'清单',model.copy_reference,self.work,self.source)
@@ -90,7 +95,7 @@ class ManifestTests(unittest.TestCase):
         self.assertFalse(self.target.exists())
 
     def test_corrupted_user_file_blocks_database_and_console_before_access(self):
-        self.upgrade()
+        self.write_version(3)
         (self.source/'ua_users.csv').write_text('user_id\n1\n')
         with patch('stage3.prepare'),patch('db.offline') as db,patch('interaction.benchmark') as bench:
             self.assertRaises(RuntimeError,stage3.run,self.target,source=self.source,
@@ -105,8 +110,11 @@ class ManifestTests(unittest.TestCase):
         self.assertFalse((self.work/'c_top.csv').exists())
 
     def test_archived_v2_uses_parent_checksums_for_additional_files(self):
+        self.write_version(2)
         folder = self.source.rename(self.work/'stage2')
-        shutil.copyfile(prepare.DEFAULT_BATCH/'verification.json',self.work/'verification.json')
+        outputs = {'stage2/'+name:integrity.digest(folder/name) for name in
+                   (*integrity.MODEL_FILES,*integrity.TIMING_FILES,*integrity.DETAIL_FILES,'run.json')}
+        stage2.write_json(self.work/'verification.json',dict(outputs=outputs))
         self.assertEqual(stage3.verify_manifest(folder),self.meta)
         (folder/'groups.csv').write_bytes(b'broken')
         self.assertRaisesRegex(ValueError,'groups.csv',console.timing_table,folder)
@@ -119,21 +127,26 @@ class ManifestTests(unittest.TestCase):
         self.assertRaisesRegex(ValueError,'groups.csv',stage3.verify_manifest,folder)
 
     def test_legacy_companion_records_detect_changes(self):
-        source = self.work/'results_stage2'
-        shutil.copytree(ROOT/'results_stage2',source)
+        self.write_version(1)
+        source = self.source.rename(self.work/'results_stage2')
         (self.work/'results_stage3').mkdir()
-        shutil.copyfile(ROOT/'results_stage3/run.json',self.work/'results_stage3/run.json')
+        inputs = integrity.model_hashes(source)
+        inputs['run.json'] = integrity.digest(source/'run.json')
+        stage2.write_json(self.work/'results_stage3/run.json',dict(inputs=inputs))
         self.assertTrue(stage3.verify_manifest(source))
         (source/'metrics.csv').write_bytes(b'changed')
         self.assertRaisesRegex(ValueError,'metrics.csv',console.timing_table,source)
         timed = self.work/'timed'
-        shutil.copytree(ROOT/'results_c11_optimized',timed)
+        timed.mkdir()
+        shutil.copyfile(source/'bench.csv',timed/'bench.csv')
+        stage2.write_json(timed/'verification.json',{'raw_sha256':{'bench.csv':integrity.digest(timed/'bench.csv')}})
+        self.assertIn('indexed',console.timing_table(timed))
         (timed/'bench.csv').write_bytes(b'changed')
         self.assertRaisesRegex(ValueError,'bench.csv',integrity.verify_batch,timed)
 
     def test_structure_only_batch_has_its_own_contract(self):
         folder = self.work/'structures'
-        self.upgrade()
+        self.write_version(3)
         for name in integrity.OUTPUTS['structures']:
             (folder/name).parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(self.source/name,folder/name)
@@ -144,8 +157,15 @@ class ManifestTests(unittest.TestCase):
         self.assertRaisesRegex(ValueError,'bench.csv',console.timing_table,folder)
 
     def test_baseline_and_unversioned_history(self):
-        for name in ('results','results_stage2','results_c11','results_c11_optimized'):
-            self.assertTrue(console.timing_table(ROOT/name))
+        self.write_version(1)
+        self.assertIn('indexed',console.timing_table(self.source))
+        old = self.work/'unversioned'
+        old.mkdir()
+        for name in ('bench.csv','median.csv'):
+            shutil.copyfile(prepare.result_source(baseline=True)/name,old/name)
+        self.assertIn('lookup_ms',console.timing_table(old))
+        shutil.copyfile(self.source/'bench.csv',old/'bench.csv')
+        self.assertIn('mixed',console.timing_table(old))
         baseline = self.work/'old'
         shutil.copytree(prepare.result_source(baseline=True),baseline)
         self.assertTrue(console.evaluation_table(baseline,'baseline','ItemCF'))

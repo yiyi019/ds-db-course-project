@@ -1,0 +1,102 @@
+{
+  "build": {
+    "language": "C11",
+    "source_sha256": {
+      "ratings.c": "da16dd4c34c6399d2b203c38a05fb77bbb0fd435bd276d31926cf5918e545cfa",
+      "stores.c": "9d132b5552257f77b0df9cb765640fef56779b6ef70e053cfedcffa810c79cb3",
+      "stores.h": "f9bdc0811a311416dee49c0b41178b0f7488ed9daeda8d0d2e4539f0c5587b63"
+    },
+    "platform": "darwin",
+    "machine": "arm64",
+    "flags": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-pedantic-errors"
+    ],
+    "compiler": "/usr/bin/cc",
+    "compiler_version": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "binary_sha256": "f1cecf44b50fd36a873a86dc68fa0c127707d4e79abe8cdb654d56ebeac34386"
+  },
+  "python": "3.14.6",
+  "numpy": "2.4.4",
+  "seed": 42,
+  "benchmark_rows": 240,
+  "warmup_rounds": 1,
+  "measured_rounds": 10,
+  "lookup_hit_fraction": 0.5,
+  "mixed_chunks": 50,
+  "reference_users": 943,
+  "order": {
+    "independent": [
+      "lookup",
+      "filter",
+      "top",
+      "update"
+    ],
+    "mixed": [
+      "lookup",
+      "filter",
+      "update",
+      "top"
+    ]
+  },
+  "postprocess": "exact-metadata-v1",
+  "bytes": "Per-store arrays, excluding shared catalog and temporary buffers",
+  "collisions": "rows - occupied buckets",
+  "iqr": "inclusive Q3 - Q1",
+  "source_sha256": {
+    "benchmarks.py": "3c0816a34a130414ec1a7a627dd91de689df46277d28479287f00495e868b0d1",
+    "charts.py": "bf8a169b5e2fc8655223bbb29aea1b717ff4f170b7480c3c65a683f1b87d8a6e",
+    "console.py": "ee968bdbcf83232cad8551811f641d9c6104b7d45ee03de248596985acbf7bb1",
+    "db.py": "84b2f0c983cdf0e68475c9b10e7c5172b7553318a01e1c04e1cee01a5344d314",
+    "db_schema.py": "f3d053d620e5316448e50fa87d6c6d8b8b76a4b0f0f6e4a27c736c1edcab2460",
+    "integrity.py": "736187315ab226b4e103de67eca467d5a610874b89dd83e7dcc6e5ce9c087e95",
+    "interaction.py": "39db61e93b60ed9052ee6962d70bd9fa943c1d5c02989ecc18c492ac5b44de29",
+    "model.py": "7a9d819ad9f56258c349069dc23569bfb867e503c53abbc75b473dee13292053",
+    "prepare.py": "347281416ddeac33ae32a26fc06764e555cd9066a32208c4ffa4d5b2cc173d60",
+    "ratings.c": "da16dd4c34c6399d2b203c38a05fb77bbb0fd435bd276d31926cf5918e545cfa",
+    "run.py": "a4b77df396644f7072896592498225269a58285f85c16534dc0b98df20b3d292",
+    "stage2.py": "ee513cf17db30229674aa321a6d87175faa72f1d5381c8dd0c971fd354aece0e",
+    "stage3.py": "a0469ae8410da5c118df377df8264a29baebf44da36c60067c282d41764b6eef",
+    "stores.c": "9d132b5552257f77b0df9cb765640fef56779b6ef70e053cfedcffa810c79cb3",
+    "stores.h": "f9bdc0811a311416dee49c0b41178b0f7488ed9daeda8d0d2e4539f0c5587b63"
+  },
+  "models": {
+    "Popular": 2,
+    "ItemCF": 2,
+    "ItemCF-IUF": 2,
+    "IUF-Weighted": 2
+  },
+  "selection_reused": true,
+  "splits": {
+    "validation_train": 72456,
+    "validation": 18114,
+    "ua_base": 90570,
+    "ua_test": 9430,
+    "ub_base": 90570,
+    "ub_test": 9430,
+    "test_overlap": 0,
+    "selection_sha256": "ad5fb3a3be33463150bf7a006a29c8313358335c3c11c161d54e6c9192ca7070"
+  },
+  "format_version": 3,
+  "kind": "stage2",
+  "output_sha256": {
+    "clean.json": "694e44ee9e37651a4b380720393510288ee104c1754a266f81b8e9408cf1cc35",
+    "selection.json": "ad5fb3a3be33463150bf7a006a29c8313358335c3c11c161d54e6c9192ca7070",
+    "validation.csv": "788c94e10649cfc1d18c038f571843980698ad85f763c58807a29c67080f4cf4",
+    "metrics.csv": "b0bd3e59a8c13d4b50723624e2a643d9163252b930f591312b55b8c56bb320de",
+    "ua_recommendations.csv": "f4dd431f0684c09eb602ef758c886c7c51572b578e5f74c80abacfb394c682ea",
+    "ub_recommendations.csv": "02dca75c829049c55589f0e5228c300fd3cff30849657dd4c3ad122100dc7572",
+    "bench.csv": "046e32ffdd2400cef6cb2a3b5fb354adce8df538671358079ca672c2e85dcfd9",
+    "bench_summary.csv": "58f63168d6a72f221a51d8fca3af4de910a98917ac8e9da5226431a5874a9909",
+    "hash_stats.csv": "832d1d1b80de4e2948e0f6f3f4050d71a88a620dee1ea94f5dfa1cea7774aa38",
+    "ua_users.csv": "7b2c40f1b406c17706b76d00793383e628c485664e99db705d65b1fcfb060e47",
+    "ub_users.csv": "e1acaa2f5007ec48541643e358a29f83c7c81c6f07c55a0570ad3040f001d16a",
+    "groups.csv": "3d4f6811bf2948707b17a9fe4e259b93be27eb598b94b7afc630d649e278ec09",
+    "counterexamples.json": "8c6c481af183cdd07dae6175afa350bd7afb2a0f10633fe6ff436d7dab7452d2",
+    "data/c_top.csv": "4bdb0031cf0972b15372bb4f14526ce7645304c185fdf217f4e266260466f8f7"
+  },
+  "reference_sha256": "4bdb0031cf0972b15372bb4f14526ce7645304c185fdf217f4e266260466f8f7"
+}

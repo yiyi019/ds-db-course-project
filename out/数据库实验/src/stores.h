@@ -17,6 +17,7 @@ typedef struct {
     Node *pool;                     /* 哈希节点池，next 为同桶下标 */
     int *head;
     int *offset, *positions, *votes; /* 用户分段索引、增量高分计数 */
+    const int *entity;               /* 四种结构共用的只读影片映射，NULL 表示按编号 */
 } Store;
 
 /* 输入记录已按 (u,m) 去重并校验范围。每个结构持有独立的评分副本。 */

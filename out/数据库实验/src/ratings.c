@@ -96,8 +96,34 @@ static int load(const char *path, Rating *rows) {
     return n;
 }
 
+/* prepare 从完整电影元数据生成映射，只有评分文件的通用 C11 样本沿用编号。 */
+static int entities[MOVIES + 1];
+static void load_entities(void) {
+    FILE *file = fopen("data/aliases.csv", "r");
+    if (!file && errno == ENOENT) return;
+    require(file != NULL, "Cannot open movie aliases");
+    char line[128];
+    require(fgets(line, sizeof line, file) != NULL, "Missing movie alias header");
+    line[strcspn(line, "\r\n")] = '\0';
+    require(!strcmp(line, "movie_id,entity_id"), "Invalid movie alias header");
+    for (int i = 1; i <= MOVIES; ++i) entities[i] = i;
+    int last = 0;
+    while (fgets(line, sizeof line, file)) {
+        char *p = line;
+        int id = 0, rep = 0;
+        require((strchr(line, '\n') || feof(file)) &&
+                number(&p, &id) && *p++ == ',' && number(&p, &rep) &&
+                !p[strspn(p, " \t\r\n")] && last < id && id <= MOVIES &&
+                rep >= 1 && rep < id && entities[rep] == rep, "Invalid movie alias");
+        entities[id] = rep;
+        last = id;
+    }
+    finish(file);
+}
+
 static void build(Store *s, Kind kind, const Rating *rows, int n) {
     require(store_init(s, kind, rows, n), "Cannot initialize store");
+    if (entities[1]) s->entity = entities;
 }
 
 /* strtol 会把紧跟前一个数的 + 或 - 当作下一参数的符号。 */
@@ -564,6 +590,7 @@ int main(int argc, char **argv) {
     Rating *rows = calloc(ROWS, sizeof *rows);
     require(rows != NULL, "Cannot allocate input");
     int n = load("data/ratings.csv", rows);
+    load_entities();
     int status = EXIT_FAILURE;
     if (n <= 0) {
         fputs("No valid input ratings\n", stderr);

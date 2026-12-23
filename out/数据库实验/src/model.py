@@ -3,7 +3,7 @@ import csv, hashlib, json, math
 from pathlib import Path
 import numpy as np
 from integrity import verify_batch
-from prepare import ROOT, SHA, result_source, save
+from prepare import ROOT, SHA, MOVIE_ALIASES, result_source, save
 
 NEIGHBORS=(10,20,40,80)
 
@@ -12,12 +12,34 @@ ITEM = 'ItemCF'
 IUF = 'ItemCF-IUF'
 WEIGHTED = 'IUF-Weighted'
 METHODS = (POPULAR, ITEM, IUF, WEIGHTED)
+WEIGHT_LABELS = {'adaptive':'自适应加权', 'binary':'原始二值', 'raw':'全评分加权', 'centered':'均值中心化'}
+DEFAULT_WEIGHTS = 'adaptive'
+
+
+def rating_weights(ratings, strategy, method=ITEM):
+    """只变换参与打分的历史。0 表示未评，不计入均值，也不贡献分数。"""
+    if strategy == 'binary':
+        return (ratings >= 4).astype(float)
+    if strategy == 'raw':
+        return ratings.astype(float)
+    if strategy not in ('centered','adaptive'):
+        raise ValueError(f'未知权重策略 {strategy}')
+    seen = ratings > 0
+    counts = seen.sum(axis=1, keepdims=True)
+    means = ratings.sum(axis=1, keepdims=True) / np.maximum(counts, 1)
+    centered = (ratings - means) * seen
+    if strategy == 'centered':
+        return centered
+    # 有高分时沿用所选模型的规则。全低分且相同或空历史时，中心化后全为零。
+    likes = ratings >= 4
+    high = np.maximum(ratings.astype(float)-3, 0) if method==WEIGHTED else likes
+    return np.where(likes.any(axis=1, keepdims=True), high, centered)
 
 
 class Recommender:
     """每个训练划分单独构建。不同 L 共用相似度排序，测试数据不进入构造函数。"""
 
-    def __init__(self, train, shape=(943,1682)):
+    def __init__(self, train, shape=(943,1682), *, aliases=None):
         ratings = np.zeros(shape, dtype=np.uint8)
         for u,m,r in train:
             if not (1 <= u <= shape[0] and 1 <= m <= shape[1] and 1 <= r <= 5):
@@ -25,12 +47,22 @@ class Recommender:
             if ratings[u-1,m-1]:
                 raise ValueError(f'重复的训练记录 {(u,m)}')
             ratings[u-1,m-1] = r
+        self.ratings = ratings
         self.seen = ratings > 0
         self.fav = (ratings >= 4).astype(np.float64)
         self.strength = np.maximum(ratings.astype(np.float64)-3, 0)
         self.votes = self.fav.sum(axis=0)
         self.pop = np.argsort(-self.votes, kind='stable')
         self._neighbors = {}
+        # 只在选取候选时按实体去重。传入空映射可以复算按原编号发布的旧批次。
+        if aliases is None:
+            aliases = MOVIE_ALIASES if shape==(943,1682) else {}
+        if any(not 1<=a<=shape[1] or not 1<=b<=shape[1] or b in aliases
+               for a,b in aliases.items()):
+            raise ValueError('电影映射越界或含有多级映射')
+        self.entity = tuple(aliases.get(m,m) for m in range(1,shape[1]+1))
+        self.entity_count = len(set(self.entity))
+        self.seen_entities = [{self.entity[j] for j in np.flatnonzero(row)} for row in self.seen]
 
     def neighbors(self, iuf):
         if iuf not in self._neighbors:
@@ -48,16 +80,21 @@ class Recommender:
             self._neighbors[iuf] = sim, order
         return self._neighbors[iuf]
 
-    def recommend(self, method, L, k=10, *, user_id=None):
-        """返回逐人榜单和每份榜单末尾的热门补位数量。"""
+    def recommend(self, method, L, k=10, *, user_id=None, weights=None):
+        """返回榜单和末尾补位数。正式评估不传 weights，保留四个模型原有定义。"""
         if method not in METHODS or k < 1 or L < 0 or (method == POPULAR) != (L == 0):
             raise ValueError('热门榜要求 L=0，协同过滤要求 L>0，K 必须为正数')
         if user_id is not None and not 1<=user_id<=len(self.seen):
             raise ValueError('用户编号越界')
+        if weights is not None and weights not in WEIGHT_LABELS:
+            raise ValueError(f'未知权重策略 {weights}')
         subset = slice(None) if user_id is None else slice(user_id-1,user_id)
         if method != POPULAR:
             sim, order = self.neighbors(method in (IUF, WEIGHTED))
-            history = self.strength if method == WEIGHTED else self.fav
+            if weights is None:
+                history = (self.strength if method == WEIGHTED else self.fav)[subset]
+            else:
+                history = rating_weights(self.ratings[subset], weights, method)
             if user_id is None:
                 index = order[:,:L]
                 rows = np.arange(len(sim))[:,None]
@@ -65,30 +102,37 @@ class Recommender:
                 truncated[rows,index] = sim[rows,index]
                 scores = history @ truncated
             else:
-                # 只累加当前用户喜欢的电影的前 L 个近邻。
+                # 负权可以抵消相似电影的正贡献。
                 scores = np.zeros((1,len(sim)))
-                for movie in np.flatnonzero(history[user_id-1]):
+                for movie in np.flatnonzero(history[0]):
                     ids = order[movie,:L]
-                    scores[0,ids] += history[user_id-1,movie]*sim[movie,ids]
+                    scores[0,ids] += history[0,movie]*sim[movie,ids]
+            # 抵消后的微小舍入误差和负分都不能成为个性化依据。
+            if weights in ('centered','adaptive'):
+                scores[scores <= 1e-12] = 0
 
         lists, fallback = [], []
-        for i, seen in enumerate(self.seen[subset]):
+        for i, rated in enumerate(self.seen_entities[subset]):
+            blocked = rated.copy()
+            expected = min(k, self.entity_count-len(rated))
             ids = []
             if method != POPULAR:
                 for j in np.argsort(-scores[i], kind='stable'):
-                    if len(ids) == k or scores[i,j] <= 0:
+                    if len(ids) == expected or scores[i,j] <= 0:
                         break
-                    if not seen[j]:
+                    if self.entity[j] not in blocked:
                         ids.append(j)
+                        blocked.add(self.entity[j])
             scored = len(ids)
-            if scored < k:
+            if scored < expected:
                 for j in self.pop:
-                    if not seen[j] and j not in ids:
+                    if self.entity[j] not in blocked:
                         ids.append(j)
-                    if len(ids) == k:
+                        blocked.add(self.entity[j])
+                    if len(ids) == expected:
                         break
-            expected = min(k, len(seen)-int(seen.sum()))
-            if len(ids) != expected or len(set(ids)) != expected or seen[ids].any():
+            entities = {self.entity[j] for j in ids}
+            if len(ids)!=expected or len(entities)!=expected or not entities.isdisjoint(rated):
                 raise ValueError(f'用户 {user_id or i+1} 的榜单长度、去重或已评过滤校验失败')
             fallback.append(len(ids)-scored if method != POPULAR else 0)
             values = self.votes if method == POPULAR else scores[i]
@@ -96,11 +140,11 @@ class Recommender:
         return lists, fallback
 
 
-def predict(train, L, *, shape=(943,1682), k=10, method=None):
+def predict(train, L, *, shape=(943,1682), k=10, method=None, aliases=None):
     """保留原有控制台和基线实验的调用方式。"""
     if method is None:
         method = ITEM if L else POPULAR
-    return Recommender(train,shape).recommend(method,L,k)[0]
+    return Recommender(train,shape,aliases=aliases).recommend(method,L,k)[0]
 
 
 def ranking_metrics(items,relevant,k=10):
@@ -149,7 +193,8 @@ def experiment(rows,con=None,*,data,out,require_reference=False):
         for u,m,r,t,part in rows:
             if part=='A' or (part=='V' and split=='T'):train.append((u,m,r))
             elif part==split and r>=4:truth[u].add(m)
-        lists=predict(train,L)
+        # 原验证集按编号选 L，测试集才应用新的榜单后处理。
+        lists=predict(train,L,aliases={} if split=='V' else None)
         stats,details=evaluate(lists,truth)
         logs.append((split,'ItemCF' if L else 'Popular',L,*stats))
         print(logs[-1])

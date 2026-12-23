@@ -6,7 +6,8 @@ const path = require('node:path');
 const { pathToFileURL, fileURLToPath } = require('node:url');
 const root = path.resolve(__dirname, '..');
 const target = process.env.T1_WEB_ROOT || root;
-const sample = JSON.parse(fs.readFileSync(0, 'utf8'));
+const input = JSON.parse(fs.readFileSync(0, 'utf8'));
+const sample = input.sample || input;
 const zip = [path.join(root,'ml-100k.zip'), path.resolve(root,'../../ml-100k.zip')].find(f=>fs.existsSync(f));
 
 async function checkStudy(page,data) {
@@ -22,10 +23,12 @@ async function checkStudy(page,data) {
   };
   const pct=x=>(100*x).toFixed(2)+'%';
   const number=x=>x.toLocaleString('en-US');
-  assert.equal(await page.locator('#archive').isVisible(),data.official);
+  assert.equal(await page.locator('#baselineLink').isVisible(),data.official);
   if(data.official){
-    assert.match(await page.locator('#original').textContent(),/8\.39/);
+    assert.equal(await page.locator('#original').count(),0);
+    assert.doesNotMatch(await page.locator('#results').innerText(),/初版历史记录/);
     const href=await page.locator('#baselineLink').evaluate(a=>a.href);
+    assert.equal(fileURLToPath(href),path.join(target,'runs',data.batch,'baseline','01_双击演示.html'));
     assert.ok(fs.existsSync(fileURLToPath(href)));
   }
   for(const d of ['ub','ua'])for(const p of ['selected','fixed10']){
@@ -37,6 +40,12 @@ async function checkStudy(page,data) {
       number(r.hits),pct(r.precision),pct(r.recall),pct(r.ndcg),pct(r.coverage),number(r.covered)]));
     assert.ok((await page.locator('#modelLegend').textContent()).includes(String(group[0].users)));
     await chart('testPlot','test_'+d+'_'+p);
+    assert.equal(await page.locator('#weightStudy').isVisible(),!!data.weights);
+    if(data.weights){
+      assert.match(await page.locator('#weightSplit').innerText(),new RegExp(d+' 测试集'));
+      assert.deepEqual(await rows('weightTable'),data.weights[d].map(r=>[r.label,number(r.hits),
+        pct(r.precision),pct(r.recall),pct(r.ndcg),number(r.covered),number(r.fallback_slots)]));
+    }
   }
   for(const mode of ['mixed','independent'])for(const n of [10000,50000,100000]){
     await page.selectOption('#workload',mode);
@@ -61,7 +70,7 @@ async function checkBrokenSnapshots(browser) {
   await page.route('**/web/official.js',route=>body===null ? route.abort() :
     route.fulfill({contentType:'text/javascript',body}));
   for(const change of [null,'delete m.models.ua_fixed10','delete m.models.ub_selected',
-      'm.timing.mixed.pop()','m.models.ua_selected[1].recall=NaN',
+      'm.timing.mixed.pop()','m.models.ua_selected[1].recall=NaN','m.weights.ub.pop()',
       'window.movieLabResults={batch:"bad",trials:5}']){
     body=change===null ? null : original+'\n{const m=window.movieLabResults;'+change+'}';
     await page.goto(pathToFileURL(path.join(root,'01_双击演示.html')).href);
@@ -82,6 +91,51 @@ async function checkBrokenSnapshots(browser) {
 
 async function checkSources(page) {
   const basis=page.locator('#basis'), items=page.locator('#cf small');
+  const strategy=page.locator('#weights');
+  assert.equal(await strategy.inputValue(),'adaptive');
+  const dedup=await page.evaluate(()=>{
+    const previous=user;
+    const id=m=>entity[m];
+    const stats={entities:new Set(entity.slice(1)).size,lists:0};
+    for(const option of el('weights').options){
+      for(let u=1;u<=943;u++){
+        user=u;
+        const {hot,cf,personal}=rank(statsCache,option.value);
+        const seen=new Set(Array.from(rows.get(user).keys(),id));
+        for(const list of [hot,cf]){
+          if(list.length!==10 || new Set(list.map(id)).size!==10 || list.some(m=>seen.has(id(m))))
+            throw Error('影片重复或已评 '+u+' '+option.value);
+          stats.lists++;
+        }
+        if(option.value==='adaptive' && u===656){
+          if(!cf.includes(305)||cf.includes(865)||cf.includes(297)||personal!==10)
+            throw Error('去重后没有按个性化顺序补齐');
+        }
+        if(u===40 && cf.some(m=>[297,865,246].includes(m)))throw Error('出现已评影片的其他编号');
+      }
+    }
+    user=previous;
+    return stats;
+  });
+  assert.deepEqual(dedup,{entities:1664,lists:943*4*2});
+  // 逐项比较控制台和浏览器产生的电影编号与未舍入分数。
+  if(input.weighted){
+    for(const [key,users] of Object.entries(input.weighted)){
+      await strategy.selectOption(key);
+      for(const [u,expected] of Object.entries(users)){
+        await page.fill('#uid',u);
+        await page.locator('form .action').click();
+        const rows=await page.evaluate(()=>{
+          const {cf,scores}=rank();
+          return cf.map(m=>[m,scores[m],titles[m]]);
+        });
+        assert.deepEqual(rows.map(r=>r[2]),await page.locator('#cf b').allTextContents());
+        assert.deepEqual(rows.map(r=>r[0]),expected.map(r=>r[0]),key+' '+u);
+        rows.forEach((r,i)=>assert.ok(Math.abs(r[1]-expected[i][1])<1e-10,key+' '+u+' '+i));
+      }
+    }
+    await strategy.selectOption('adaptive');
+  }
   async function verify(history,likes,personal,pads,reason) {
     const text=await basis.innerText();
     assert.ok(text.includes('历史评分 '+history+' 条，其中 4～5 分 '+likes+' 条'),text);
@@ -89,7 +143,7 @@ async function checkSources(page) {
     assert.ok(text.includes(reason),text);
     const lines=await items.allTextContents();
     assert.equal(lines.length,personal+pads);
-    lines.forEach((line,i)=>assert.match(line,i<personal?/^个性化 · .*因为喜欢/:/^热门补位 · \d+ 次高分$/));
+    lines.forEach((line,i)=>assert.match(line,i<personal?/^个性化 · .*《.*》[1-5] 分/:/^热门补位 · \d+ 次高分$/));
     assert.ok(await page.evaluate(()=>rank().cf.every(m=>!rows.get(user).has(m))));
   }
   await page.setViewportSize({width:390,height:850});
@@ -101,22 +155,40 @@ async function checkSources(page) {
   await page.locator('#search').fill('269');
   assert.equal(await rating.inputValue(),'3');
   const before=await page.locator('#cf').innerText();
+  const hot=await page.locator('#pop').innerText();
+  await verify(20,0,10,0,'个人均分 2.05');
+  assert.ok((await items.allTextContents()).every(line=>line.includes('3 分 · 高于均分')));
+  await strategy.selectOption('binary');
   await verify(20,0,0,10,'没有 4～5 分记录');
   assert.deepEqual(await page.locator('#cf b').allTextContents(),await page.locator('#pop b').allTextContents());
+  await strategy.selectOption('raw');
+  await verify(20,0,10,0,'1～5 分都参与推荐');
+  assert.notEqual(await page.locator('#cf').innerText(),before);
+  await strategy.selectOption('centered');
+  assert.equal(await page.locator('#cf').innerText(),before);
+  assert.equal(await page.locator('#pop').innerText(),hot);
+  await strategy.selectOption('adaptive');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
   assert.ok((await basis.boundingBox()).y<(await page.locator('#pop').boundingBox()).y);
+  await rating.selectOption('1');
+  await verify(20,0,10,0,'个人均分 1.95');
   await rating.selectOption('4');
   await verify(20,1,7,3,'未评近邻不足');
   await page.selectOption('#threshold','5');
   assert.equal(await rating.count(),0);
   await verify(20,1,7,3,'未评近邻不足');
   await page.locator('#reset').click();
-  await verify(20,0,0,10,'没有 4～5 分记录');
+  await verify(20,0,10,0,'个人均分 2.05');
   assert.equal(await page.locator('#cf').innerText(),before);
   assert.equal(await rating.count(),20);
   await page.setViewportSize({width:1280,height:850});
+  await page.evaluate(()=>load(['','A','B','B','C','D'],[[1,1,5],[2,1,5],[2,3,5],[3,2,4],
+    [4,2,5],[5,4,4]],false,[],[0,1,2,2,4,5]));
+  assert.deepEqual(await page.evaluate(()=>{
+    const {hot,cf,personal}=rank();return {hot,cf,personal};
+  }),{hot:[2,4,5],cf:[3,4,5],personal:1});
   for(const [ratings,personal,reason] of [
-    [[],0,'暂无评分'],[[2,3],0,'没有 4～5 分记录'],[[1,1],0,'所有评分相同'],
+    [[],0,'暂无评分'],[[2,3],0,'没有 4～5 分记录'],[[3,2],1,'相对偏好'],[[1,1],0,'所有评分相同'],
     [[2,2],0,'所有评分相同'],[[3,3],0,'所有评分相同'],[[4,4],1,'未评近邻不足'],
     [[5,5],1,'未评近邻不足'],[[4,1],1,'未评近邻不足'],[[1,4],0,'没有可推荐的未评电影'],
     [[5,5,5,5,5,5],0,'暂无未评分的电影']]){
@@ -170,7 +242,7 @@ async function check(page) {
     assert.ok((await page.locator('#results img').evaluateAll(imgs=>imgs.map(i=>i.src)))
       .every(src=>src.endsWith('?batch='+data.batch)));
   } else {
-    assert.match(original,/8\.39/);
+    assert.fail('配套的结果摘要未加载');
   }
   await page.setViewportSize({width:390,height:850});
   if(data?.kind==='stage2')assert.ok(await page.locator('#study .scroll').evaluateAll(
@@ -215,7 +287,7 @@ async function check(page) {
   assert.equal(await history.inputValue(),'5');
   assert.equal(await snapshot.textContent(),original);
   // T1_WEB_ROOT 也可指向不可改写的旧版导出页。新版及项目主页必须验证来源提示。
-  if(target===root || await page.locator('#basis').count())await checkSources(page);
+  if(target===root || await page.locator('#weights').count())await checkSources(page);
   assert.equal(await snapshot.textContent(),original);
   const rankings = await page.evaluate(data=>{
     load(Array.from({length:1683},(_,i)=>String(i)),data,false);

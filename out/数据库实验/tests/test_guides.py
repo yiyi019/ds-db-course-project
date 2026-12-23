@@ -1,8 +1,9 @@
-"""用标准库核对讲义、源码、留档和相对链接，不依赖 Word 或在线服务。"""
-import base64
+"""核对实验留档和交付文档。仅本地定版时检查 Word 导读与源码。"""
+import csv
 import hashlib
-from html.parser import HTMLParser
+from importlib.util import module_from_spec, spec_from_file_location
 import json
+import os
 from pathlib import Path
 import re
 import unittest
@@ -12,227 +13,124 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT.parent
+PROJECT = OUT.parent
+MANIFEST = PROJECT / '文件清单.json'
+CHECK_GUIDES = os.environ.get('T1_CHECK_GUIDES') == '1' and not MANIFEST.is_file()
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 
 
-def norm(text):
-    return ''.join(text.split())
+def default_batch():
+    spec = spec_from_file_location('release_prepare', ROOT / 'src/prepare.py')
+    config = module_from_spec(spec)
+    spec.loader.exec_module(config)
+    return config.DEFAULT_BATCH
 
 
-def word_text(element):
-    return ''.join(''.join(n.text or '' for n in element.iter(W + 't')).split())
+class DocumentTests(unittest.TestCase):
+    def test_markdown_links(self):
+        names = ['README.md']
+        if CHECK_GUIDES:
+            names.append('代码评审与改进建议.md')
+        for name in names:
+            path = PROJECT / name
+            if not path.exists() and not MANIFEST.exists() and not CHECK_GUIDES:
+                continue
+            for target in re.findall(r'\]\(([^\s)]+)', path.read_text(encoding='utf8')):
+                link = urlsplit(target)
+                if not link.scheme and link.path:
+                    self.assertTrue((PROJECT / unquote(link.path)).exists(), target)
+
+    if MANIFEST.is_file():
+        def test_release_documents(self):
+            files = json.loads(MANIFEST.read_bytes())
+            for name in ('README.md', 'out/数据库实验/使用说明.txt'):
+                self.assertEqual(hashlib.sha256((PROJECT / name).read_bytes()).hexdigest(), files[name])
+            for name in files:
+                self.assertNotRegex(Path(name).name, r'请先阅读|使用说明\.docx|源码导读|变化说明|代码评审')
+
+        def test_release_only_contains_current_results_and_sql_evidence(self):
+            files = json.loads(MANIFEST.read_bytes())
+            batch = default_batch().relative_to(PROJECT).as_posix()
+            self.assertIn(batch + '/verification.json', files)
+            self.assertIn('out/数据库实验/results_stage3_sqlserver/summary.json', files)
+            for name in files:
+                if name.startswith('out/数据库实验/runs/'):
+                    self.assertTrue(name.startswith(batch + '/'), name)
+                if name.startswith('out/数据库实验/results'):
+                    self.assertTrue(name.startswith('out/数据库实验/results_stage3_sqlserver/'), name)
+                self.assertFalse(name.endswith(('.zip', '.log', '.pyc')), name)
 
 
-class _GuideHTMLParser(HTMLParser):
-    """提取新版单页技术导读的正文段落、标题、表格、代码块、源码按钮与内嵌图片。"""
+if CHECK_GUIDES:
+    class GuideTests(unittest.TestCase):
+        @classmethod
+        def setUpClass(cls):
+            cls.guide = OUT / '06_项目解析与源码导读.docx'
+            with ZipFile(cls.guide) as doc:
+                cls.body = ET.fromstring(doc.read('word/document.xml')).find(W + 'body')
+                cls.images = [doc.read(n) for n in doc.namelist() if n.startswith('word/media/')]
 
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.in_main = False
-        self.depth = 0
-        self.main_depth = None
-        self.buttons = []
-        self.images = []
-        self.tables = []
-        self.texts = []
-        self.code_blocks = []
+        def test_word_source_excerpts(self):
+            paras = [''.join('\n' if n.tag == W + 'br' else n.text or ''
+                             for n in p.iter() if n.tag in (W + 't', W + 'br'))
+                     for p in self.body.findall(W + 'p')]
+            self.assertEqual(sum(bool(re.match(r'^\d+　', p)) for p in paras), 7)
+            locations = [i for i, p in enumerate(paras) if p.startswith('源码定位')]
+            self.assertEqual(len(locations), 19)
+            for i in locations:
+                match = re.search(r'（(\S+) 第 (\d+)～(\d+) 行）$', paras[i])
+                self.assertIsNotNone(match, paras[i])
+                filename, first, last = match.groups()
+                first, last = int(first), int(last)
+                lines = (ROOT / filename).read_text(encoding='utf-8-sig').splitlines()
+                self.assertTrue(1 <= first <= last <= len(lines), paras[i])
+                expected = '\n'.join(f'{j:3d} | {lines[j-1]}' for j in range(first, last+1))
+                self.assertEqual(paras[i+1], expected, paras[i])
 
-        self._cur_tag = None
-        self._buf = []
-        self._in_table = False
-        self._cur_table = None
-        self._cur_row = None
-        self._in_cell = False
-        self._cell_buf = []
-        self._in_code_card = False
-        self._code_card_depth = None
-        self._cur_code = None
-        self._in_lc = False
-        self._lc_depth = None
-        self._lc_buf = []
-        self._in_btn = False
-        self._btn_meta = None
-        self._btn_buf = []
+        def test_word_tables_images_and_links(self):
+            tables = self.body.findall(W + 'tbl')
+            self.assertEqual(len(tables), 8)
+            self.assertEqual(len(self.images), 2)
+            self.assertTrue(all(self.images))
+            for path in (self.guide, OUT / '07_初版与当前版变化说明.docx'):
+                with ZipFile(path) as doc:
+                    for rel in ET.fromstring(doc.read('word/_rels/document.xml.rels')):
+                        if rel.get('TargetMode') == 'External':
+                            link = urlsplit(rel.get('Target'))
+                            if link.scheme not in ('http', 'https'):
+                                self.assertFalse(link.scheme, rel.get('Target'))
+                                self.assertTrue((path.parent / unquote(link.path)).is_file(), link.path)
 
-    def handle_starttag(self, tag, attrs):
-        self.depth += 1
-        ad = dict(attrs)
-        cls = set((ad.get('class') or '').split())
-
-        if tag == 'main':
-            self.in_main = True
-            self.main_depth = self.depth
-            return
-        if not self.in_main:
-            return
-
-        if 'data-code' in ad:
-            self._in_btn = True
-            self._btn_meta = (ad['data-code'], cls)
-            self._btn_buf = []
-
-        if tag == 'div' and 'code-card' in cls:
-            self._in_code_card = True
-            self._code_card_depth = self.depth
-            self._cur_code = {'data_code': None, 'lines': []}
-        elif self._in_code_card and 'data-code' in ad:
-            self._cur_code['data_code'] = ad['data-code']
-        elif self._in_code_card and tag == 'span' and 'lc' in cls:
-            self._in_lc = True
-            self._lc_depth = self.depth
-            self._lc_buf = []
-
-        if tag == 'img':
-            src = ad.get('src', '')
-            if src.startswith('data:image/'):
-                self.images.append(base64.b64decode(src.split(',', 1)[1], validate=True))
-        elif tag == 'table':
-            self._in_table = True
-            self._cur_table = []
-        elif self._in_table and tag == 'tr':
-            self._cur_row = []
-        elif self._in_table and tag in ('th', 'td'):
-            self._in_cell = True
-            self._cell_buf = []
-        elif not self._in_table and tag in ('h1', 'h2', 'h3', 'p', 'figcaption'):
-            self._cur_tag = tag
-            self._buf = []
-
-    def handle_endtag(self, tag):
-        if self.in_main:
-            if self._in_btn and tag == 'button':
-                data_code, cls = self._btn_meta
-                self.buttons.append((data_code, ''.join(self._btn_buf).strip(), cls))
-                self._in_btn = False
-            if self._in_lc and tag == 'span' and self.depth == self._lc_depth:
-                self._cur_code['lines'].append(''.join(self._lc_buf))
-                self._in_lc = False
-                self._lc_depth = None
-            if self._in_code_card and tag == 'div' and self.depth == self._code_card_depth:
-                self.code_blocks.append(self._cur_code)
-                self._in_code_card = False
-                self._cur_code = None
-            if self._in_cell and tag in ('th', 'td'):
-                self._cur_row.append(norm(''.join(self._cell_buf)))
-                self._in_cell = False
-            elif self._in_table and tag == 'tr':
-                self._cur_table.append(self._cur_row)
-                self._cur_row = None
-            elif self._in_table and tag == 'table':
-                self.tables.append(self._cur_table)
-                self._in_table = False
-                self._cur_table = None
-            elif self._cur_tag == tag:
-                self.texts.append((tag, norm(''.join(self._buf))))
-                self._cur_tag = None
-                self._buf = []
-            if tag == 'main' and self.depth == self.main_depth:
-                self.in_main = False
-        self.depth -= 1
-
-    def handle_data(self, data):
-        if not self.in_main:
-            return
-        if self._in_btn:
-            self._btn_buf.append(data)
-        if self._in_lc:
-            self._lc_buf.append(data)
-        if self._in_cell:
-            self._cell_buf.append(data)
-        elif self._cur_tag is not None:
-            self._buf.append(data)
-
-
-class GuideTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.web = OUT / '05_项目解析与源码导读.html'
-        cls.word = OUT / '06_项目解析与源码导读.docx'
-        if not cls.web.exists() and not cls.word.exists() and not (OUT / '07_初版与当前版变化说明.docx').exists():
-            raise unittest.SkipTest('仅有源码目录，需保留上一级的 05、06、07 才能检查配套讲义')
-        html_text = cls.web.read_text(encoding='utf8')
-        raw = html_text.split('const GUIDE_DATA = ', 1)[1]
-        cls.data = json.JSONDecoder().raw_decode(raw)[0]
-        cls.parsed = _GuideHTMLParser()
-        cls.parsed.feed(html_text)
-
-    def test_every_source_and_jump(self):
-        d = self.data
-        self.assertEqual(d.get('format'), 'design-doc-v3')
-        self.assertEqual(len(d['sections']), 7)
-        expected = {'01_双击演示.html', 'web/official.js'}
-        for folder, suffixes in [('src', {'.py', '.c', '.h'}), ('sql', {'.sql'})]:
-            expected.update(
-                p.relative_to(ROOT).as_posix()
-                for p in (ROOT / folder).iterdir()
-                if p.is_file() and p.suffix in suffixes
-            )
-        self.assertCountEqual(d['names'].values(), expected)
-        self.assertEqual(set(d['src']), set(d['names']))
-        for key, file in d['names'].items():
-            self.assertEqual(d['src'][key], (ROOT / file).read_text(encoding='utf-8-sig').splitlines(), file)
-
-        self.assertTrue(self.parsed.buttons)
-        for data_code, label, cls in self.parsed.buttons:
-            key, first, last = data_code.split()
-            self.assertIn(key, d['src'], label)
-            self.assertTrue(1 <= int(first) <= int(last) <= len(d['src'][key]), label)
-            if 'src-btn' in cls:
-                self.assertIn(f"{d['names'][key]} 第 {first}～{last} 行", label)
-
-        self.assertTrue(self.parsed.code_blocks)
-        for blk in self.parsed.code_blocks:
-            key, first, last = blk['data_code'].split()
-            want = d['src'][key][int(first) - 1 : int(last)]
-            self.assertEqual(blk['lines'], want, blk['data_code'])
-
-    def test_word_paragraphs_tables_and_images(self):
-        with ZipFile(self.word) as doc:
-            body = ET.fromstring(doc.read('word/document.xml')).find(W + 'body')
-            images = [doc.read(n) for n in doc.namelist() if n.startswith('word/media/')]
-
-        word_paras = []
-        word_tables = []
-        for item in body:
-            if item.tag == W + 'p':
-                t = word_text(item)
-                if t:
-                    word_paras.append(t)
-            elif item.tag == W + 'tbl':
-                word_tables.append([[word_text(c) for c in r.findall(W + 'tc')] for r in item.findall(W + 'tr')])
-
-        self.assertEqual(word_tables, self.parsed.tables)
-        self.assertCountEqual(images, self.parsed.images)
-        word_blob = ''.join(word_paras)
-        for tag, txt in self.parsed.texts:
-            self.assertIn(txt, word_blob, (tag, txt[:40]))
-        for blk in self.parsed.code_blocks:
-            key, first, last = blk['data_code'].split()
-            for ln, line in enumerate(self.data['src'][key][int(first) - 1 : int(last)], start=int(first)):
-                if line.strip():
-                    self.assertIn(norm(line), word_blob, (key, ln))
-
-    def test_local_links(self):
-        for path in (self.word, OUT / '07_初版与当前版变化说明.docx', ROOT / '02_使用说明.docx'):
-            with ZipFile(path) as doc:
-                for rel in ET.fromstring(doc.read('word/_rels/document.xml.rels')):
-                    if rel.get('TargetMode') == 'External':
-                        link = urlsplit(rel.get('Target'))
-                        if link.scheme not in ('http', 'https'):
-                            self.assertFalse(link.scheme, rel.get('Target'))
-                            self.assertTrue((path.parent / unquote(link.path)).is_file(), link.path)
-        review = OUT.parent / '代码评审与改进建议.md'
-        if review.exists():
-            for link in re.findall(r'\]\(([^\s)]+)', review.read_text(encoding='utf8')):
-                if not link.startswith(('#', 'http:', 'https:')):
-                    self.assertTrue((review.parent / unquote(link.split('#')[0])).exists(), link)
+            # 直接用正式批次复核导读中的模型指标。
+            with (default_batch() / 'stage2/metrics.csv').open(encoding='utf-8-sig') as stream:
+                metrics = {(r['dataset'], r['profile'], r['method']): r for r in csv.DictReader(stream)}
+            rows = tables[3].findall(W + 'tr')[1:]
+            self.assertEqual(len(rows), 8)
+            for row in rows:
+                cells = [''.join(t.text or '' for t in c.iter(W + 't')) for c in row.findall(W + 'tc')]
+                dataset, profile = cells[0].split(' · ')
+                metric = metrics[dataset, profile, cells[1]]
+                expected = [metric['L'], f"{int(metric['hits']):,}"]
+                expected.extend(f"{float(metric[k]):.2%}" for k in ('precision', 'recall', 'ndcg'))
+                self.assertEqual(cells[2:], expected + [metric['covered'] + ' 部'])
 
 
 class ArchiveTests(unittest.TestCase):
-    def test_pinned_outputs_match_archive(self):
-        batch = ROOT / 'runs' / 'review6_20261219_174154'
-        files = json.loads((batch / 'verification.json').read_bytes())['outputs']
-        for name in ('stage2/metrics.csv', 'stage2/bench.csv', 'baseline/data/c_top.csv', 'stage3/database.json'):
-            self.assertIn(name, files)
-        for name, digest in files.items():
-            self.assertEqual(hashlib.sha256((batch / name).read_bytes()).hexdigest(), digest, name)
+    def test_current_results_match_delivery_manifest(self):
+        folder = default_batch()
+        outputs = json.loads((folder/'verification.json').read_bytes())['outputs']
+        self.assertTrue({'stage2/metrics.csv','stage2/bench.csv','stage3/database.json',
+                         'baseline/data/c_top.csv','rating_weights/metrics.csv'} <= outputs.keys())
+        for name, digest in outputs.items():
+            self.assertEqual(hashlib.sha256((folder/name).read_bytes()).hexdigest(),digest,name)
+
+    def test_database_inputs_match_current_measurements(self):
+        batch = default_batch()
+        manifest = json.loads((batch/'stage2/run.json').read_bytes())
+        audit = json.loads((batch/'stage3/run.json').read_bytes())
+        self.assertEqual(audit['tasks']['database']['status'], 'PASS')
+        expected = dict(manifest['output_sha256'])
+        expected['run.json'] = hashlib.sha256((batch/'stage2/run.json').read_bytes()).hexdigest()
+        self.assertEqual(audit['inputs'], expected)
+        for name, digest in expected.items():
+            self.assertEqual(hashlib.sha256((batch/'stage2'/name).read_bytes()).hexdigest(), digest, name)

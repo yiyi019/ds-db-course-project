@@ -10,9 +10,9 @@ from statistics import mean
 import numpy as np
 
 import benchmarks
-from integrity import MODEL_FILES, manifest, model_hashes
+from integrity import MODEL_FILES, manifest, model_hashes, verify_batch
 from model import METHODS, POPULAR, ITEM, NEIGHBORS, Recommender, check_reference, evaluate
-from prepare import ROOT, SHA, prepare, validate_split, staged_output
+from prepare import ROOT, SHA, POSTPROCESS, prepare, validate_split, staged_output, result_source
 
 GRID = (1,3,5,7,10,15,20,40,80,150,300)
 K = 10
@@ -38,8 +38,8 @@ def holdout(rows, users):
     return truth
 
 
-def score(model, method, neighbors, truth, n_eval):
-    lists, fallback = model.recommend(method, neighbors, K)
+def score(model, method, neighbors, truth, n_eval, *, weights=None):
+    lists, fallback = model.recommend(method, neighbors, K, weights=weights)
     stats, details = evaluate(lists, truth, K)
     movies = {m for items in lists for m,_ in items}
     summary = dict(method=method, L=neighbors, K=K, train_rows=int(model.seen.sum()),
@@ -77,7 +77,8 @@ def validation_grid(rows,selected):
 
 
 def tune(train, validation, shape, out):
-    model = Recommender((r[:3] for r in train),shape)
+    # 选参仍按原编号进行，去重仅改变冻结方案的最终榜单。
+    model = Recommender((r[:3] for r in train),shape,aliases={})
     truth = holdout(validation,shape[0])
     rows = []
     for method in METHODS:
@@ -162,7 +163,28 @@ def test_split(name, train, test, shape, plan, out, reference=None):
     return summaries, groups, examples
 
 
-def evaluate_models(work, archive):
+def reuse_plan(source, out):
+    folder = result_source(source)
+    meta = verify_batch(folder,required=True)
+    if 'models' not in meta or 'splits' not in meta:
+        raise ValueError('复用参数需要完整的四模型批次')
+    selection = (folder/'selection.json').read_bytes()
+    validation = (folder/'validation.csv').read_bytes()
+    plan = json.loads(selection)
+    if (json.loads((folder/'clean.json').read_bytes())['sha256']!=SHA
+            or hashlib.sha256(selection).hexdigest()!=meta['splits']['selection_sha256']
+            or hashlib.sha256(validation).hexdigest()!=plan['validation_sha256']
+            or (plan['source'],plan['seed'],plan['K'],plan['positive_at'])!=('ua.validation',42,K,4)
+            or set(plan['profiles'])!={'fixed10','selected'}
+            or plan['profiles']['fixed10']!={m:0 if m==POPULAR else 10 for m in METHODS}):
+        raise ValueError('原批次的数据或冻结参数不匹配')
+    validation_grid(csv.DictReader(validation.decode('utf8').splitlines()),plan['profiles']['selected'])
+    (out/'selection.json').write_bytes(selection)
+    (out/'validation.csv').write_bytes(validation)
+    print('沿用原验证集与冻结参数',folder,flush=True)
+
+
+def evaluate_models(work, archive, *, reuse=False):
     data, out = work/'data', work/'results'
     clean = json.loads((out/'clean.json').read_text())
     shape = (clean['users'],clean['movies'])
@@ -173,7 +195,8 @@ def evaluate_models(work, archive):
     with (data/'split.csv').open(encoding='utf8') as f:
         parts = {(int(r['user_id']),int(r['movie_id'])):r['part'] for r in csv.DictReader(f)}
     a,v,t = ([r for r in rows if parts[r[:2]]==part] for part in 'AVT')
-    tune(a,v,shape,out)
+    if not reuse:
+        tune(a,v,shape,out)
     plan_path = out/'selection.json'
     frozen = plan_path.read_bytes()
     plan = json.loads(frozen)
@@ -199,11 +222,13 @@ def evaluate_models(work, archive):
                 selection_sha256=hashlib.sha256(frozen).hexdigest())
 
 
-def run(program, build, destination, *, structures_only=False):
+def run(program, build, destination, *, structures_only=False, frozen_from=None):
     """隔离输入和输出，所有实验通过后再发布到新目录。"""
     with staged_output(destination) as work:
         archive = prepare(work, offline=True)
         out = work/'results'
+        if frozen_from is not None:
+            reuse_plan(frozen_from,out)
         subprocess.run([str(program),'--stage2'],cwd=work,check=True)
         (out/'bench_stage2.csv').rename(out/'bench.csv')
         n = benchmarks.summarize(out/'bench.csv',out)
@@ -212,7 +237,7 @@ def run(program, build, destination, *, structures_only=False):
                     lookup_hit_fraction=0.5, mixed_chunks=50, reference_users=943,
                     order={'independent':['lookup','filter','top','update'],
                            'mixed':['lookup','filter','update','top']},
-                    bytes='C allocations for persistent arrays, excluding transient buffers',
+                    postprocess=POSTPROCESS, bytes='Per-store arrays, excluding shared catalog and temporary buffers',
                     collisions='rows - occupied buckets', iqr='inclusive Q3 - Q1',
                     source_sha256={
                         p.name:hashlib.sha256(p.read_bytes()).hexdigest()
@@ -225,7 +250,8 @@ def run(program, build, destination, *, structures_only=False):
             lists,_ = model.recommend(POPULAR,0,K)
             check_reference(work/'data/c_top.csv',lists)
         else:
-            info.update(models={m:1 for m in METHODS},splits=evaluate_models(work,archive))
+            info.update(models={m:2 for m in METHODS},selection_reused=frozen_from is not None,
+                        splits=evaluate_models(work,archive,reuse=frozen_from is not None))
         # 保留已核验的榜单，独立模型可以直接复用这个批次，无需保留原始评分。
         reference = (work/'data/c_top.csv').read_bytes()
         (out/'data').mkdir()

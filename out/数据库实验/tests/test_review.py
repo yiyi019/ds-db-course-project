@@ -21,9 +21,8 @@ import run
 import stage2
 import stage3
 
-BASE = ROOT/'results'
-MODELS = ROOT/'results_stage2'
-OPT = ROOT/'results_c11_optimized'
+BASE = prepare.result_source(baseline=True)
+MODELS = prepare.result_source()
 
 
 class TempCase(unittest.TestCase):
@@ -36,8 +35,11 @@ class TempCase(unittest.TestCase):
     def copy_models(self):
         source = self.folder/'models'
         source.mkdir()
-        for name in (*stage2.MODEL_FILES,'run.json'):
+        for name in stage2.MODEL_FILES:
             shutil.copyfile(MODELS/name,source/name)
+        # 模拟只在 run.json 中记录冻结参数的 v1 清单，保留当前模型语义。
+        meta = json.loads((MODELS/'run.json').read_bytes())
+        stage2.write_json(source/'run.json',{k:meta[k] for k in ('models','splits','postprocess')})
         return source
 
 
@@ -77,7 +79,7 @@ class OutputTests(TempCase):
 
 class StatisticsTests(TempCase):
     def test_missing_whole_scale_or_round(self):
-        for source,trial in [(BASE,'5'),(MODELS,'10'),(OPT,'10')]:
+        for source,trial in [(BASE,'5'),(MODELS,'10')]:
             rows = charts.read(source/'bench.csv')
             for column,missing in [('n','50000'),('trial',trial),('store','hash')]:
                 with self.subTest(source=source,column=column):
@@ -85,8 +87,8 @@ class StatisticsTests(TempCase):
                         charts.summarize([r for r in rows if r[column]!=missing])
 
     def test_loads_and_profiles_survive_shuffle(self):
-        rows = charts.read(OPT/'bench.csv')
-        expected = charts.read(OPT/'bench_summary.csv')
+        rows = charts.read(MODELS/'bench.csv')
+        expected = charts.read(MODELS/'bench_summary.csv')
         random.Random(1).shuffle(rows)
         medians = charts.summarize(rows)
         self.assertEqual(set(medians),{'independent','mixed'})
@@ -107,14 +109,17 @@ class StatisticsTests(TempCase):
             self.assertRaises(ValueError,charts.split_metrics,bad)
 
     def test_console_uses_selected_profile_and_load(self):
+        timing = self.folder/'chosen_timings'
+        timing.mkdir()
+        shutil.copyfile(MODELS/'bench.csv',timing/'bench.csv')
         args = ['console.py','--profile','selected','--method','ItemCF-IUF','--dataset','ub',
-                '--workload','mixed','--input',str(MODELS),'--timings',str(OPT)]
+                '--workload','mixed','--input',str(MODELS),'--timings',str(timing)]
         output = io.StringIO()
         with patch.object(sys,'argv',args),patch('console.load_scores',return_value=({},{})), \
                 patch('builtins.input',side_effect=['7','8','0']),contextlib.redirect_stdout(output):
             console.main()
         text = output.getvalue()
-        for part in ('results_c11_optimized','mixed','indexed','sorted','ItemCF-IUF L=150','ub','24.30%'):
+        for part in (str(timing.resolve()),'mixed','indexed','sorted','ItemCF-IUF L=150','ub','24.28%'):
             self.assertIn(part,text)
         self.assertNotIn('independent',text)
         self.assertNotIn('ua  ',text)

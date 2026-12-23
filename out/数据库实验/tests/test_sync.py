@@ -17,6 +17,25 @@ from prepare import result_source
 
 
 class SyncTests(unittest.TestCase):
+    def test_published_results_use_dedup_and_consistent_controls(self):
+        folder = result_source().parent
+        data = json.loads(charts.official_script().split(' = ',1)[1].rstrip(';\n'))
+        self.assertEqual(data['postprocess'],'exact-metadata-v1')
+        self.assertEqual(len(data['weights']),2)
+        for r in charts.read(folder/'rating_weights/metrics.csv'):
+            if r['split']=='T':
+                item, = [x for x in data['weights'][r['dataset']] if x['strategy']==r['strategy']]
+                for k in ('hits','precision','recall','ndcg','covered','fallback_slots'):
+                    self.assertEqual(item[k],float(r[k]))
+        base = result_source(baseline=True)
+        charts.verify_batch(base,required=True)
+        self.assertEqual((base/'data/c_top.csv').read_bytes(),(folder/'stage2/data/c_top.csv').read_bytes())
+        for r in charts.read(base/'metrics.csv'):
+            if r['split']=='T':
+                item, = [x for x in data['models']['ua_fixed10'] if x['method']==r['method']]
+                for k in ('L','users','hits','precision','recall'):
+                    self.assertEqual(item[k],float(r[k]))
+
     def test_official_page_matches_archived_metrics_and_timings(self):
         source = result_source()
         script = (ROOT/'web/official.js').read_text(encoding='utf8')
