@@ -233,6 +233,16 @@ def copy_page(out):
     page = ROOT/'01_双击演示.html'
     if page.is_file():
         html = page.read_text(encoding='utf8').replace('src="web/official.js"', 'src="./summary.js"')
+        # 导出到独立目录后无须另带 web/。配对统计只属于正式批次。
+        html = html.replace('<script src="web/paired.js"></script>', '')
+        html = html.replace('<a id="dbLink" href="web/database.html">数据库</a>', '')
+        for tag, asset, block in [
+            ('<link rel="stylesheet" href="web/studio.css">', 'studio.css', 'style'),
+            ('<script src="web/studio.js"></script>', 'studio.js', 'script'),
+        ]:
+            if tag in html:
+                content = (ROOT/'web'/asset).read_text(encoding='utf8')
+                html = html.replace(tag, f'<{block}>\n{content}\n</{block}>')
         (out/page.name).write_text(html,encoding='utf8')
 
 
