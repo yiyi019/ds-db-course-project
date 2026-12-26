@@ -1,0 +1,148 @@
+/* 映单主界面。离线导出页由 charts.copy_page 内嵌本文件。 */
+:root{--ink:#102f37;--green:#087365;--orange:#bb4a25;--rule:#dee4de;--paper:#f6f5ef}
+body{background:var(--paper);color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+nav{background:#fffefa;color:var(--ink);border-bottom:1px solid var(--rule)}
+nav>div,main{max-width:1420px;padding-inline:4%}
+nav>div{gap:22px;min-height:70px}
+strong.logo{display:flex;gap:10px;align-items:center;color:var(--ink);letter-spacing:2px}
+nav button,nav a{font-weight:600;color:#586c70;text-decoration:none;border:0;padding:9px 6px;background:transparent;white-space:nowrap}
+nav button.on,nav a:hover,nav button:hover{color:var(--green);border-radius:0;border-color:var(--green)}
+nav a:hover{color:var(--ink)}
+button,input,select,.upload{border:1px solid #d6ddd9;color:var(--ink);font-size:14px;border-radius:8px;padding:7px 10px}
+nav button{border:0}
+nav button.on{border-bottom:3px solid var(--green)}
+.upload{background:#f2f6ef;margin-left:auto;color:#15584f;padding:8px 15px}
+.upload::before{content:"↑";margin-right:7px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #eb9e55;outline-offset:-3px}
+main{padding-top:22px}
+.hero{position:relative;background:#0e333a;isolation:isolate;overflow:hidden;border-radius:18px;color:#fffaf1;display:flex;align-items:center;min-height:216px}
+.hero svg{position:absolute;inset:0 0 0 auto;height:100%;width:74%;z-index:-2}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0e333a 26%,#0e333a90 44%,transparent 66%)}
+.feature{padding:23px 3.3%;width:60%;min-width:0}
+.eyebrow{font:600 13px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:2px;color:var(--green)}
+.feature .eyebrow{color:#ffce8b}
+.feature h1{font-size:clamp(27px,3.1vw,42px);line-height:1.4;margin:6px 0 0;letter-spacing:1.5px}
+.feature p,.feature h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feature p{color:#e0efea;font-size:14px}
+.featureNav{display:flex;align-items:center;gap:12px;margin-top:21px;font-size:13px}
+.featureNav button{background:transparent;color:white;border:1px solid #ffffff66;height:33px;width:33px;border-radius:50%;padding:0;font:22px/1 "Segoe UI",sans-serif}
+.featureNav #explain{background:#ffda9e;color:var(--ink);width:auto;height:37px;border-radius:8px;font:600 14px/1 "Microsoft YaHei",sans-serif;padding:0 15px;border:none;margin-right:8px}
+#spotPage{min-width:42px;text-align:center}
+.context{margin:22px 0 12px}
+.context h2{font-size:22px}
+#source{color:#536865;font-size:14px}
+.settings .row{min-height:0;padding:0;flex-wrap:wrap;gap:12px;border:none}
+.settings label{color:#4b6265;font-size:14px}
+.settings select{margin-left:3px;padding-right:4px}
+.settings #uid{width:75px}
+.settings .action{background:var(--green);padding-inline:17px;color:white;border-color:var(--green)}
+#reset{margin-left:auto}
+.alert{display:flex;align-items:center;gap:10px;margin:14px 0;background:#e2eee6;border-radius:9px;padding:6px 15px}
+#note{background:none;border:none;margin:0;padding:0;font-size:14px}
+#undo{background:none;border:none;white-space:nowrap;font-size:13px;font-weight:bold;color:#096959;margin-left:auto}
+#diff{margin:0 0 15px;font-size:14px}
+#diff summary{color:var(--green);font-weight:600}
+#changes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:7px;margin-top:10px}
+.change{display:flex;justify-content:space-between;padding:7px 12px;background:white;border:1px solid var(--rule);border-radius:9px;align-items:center;gap:8px}
+.change span{overflow-wrap:anywhere}
+.change strong{white-space:nowrap}
+#main .grid{grid-template-columns:minmax(0,.98fr) minmax(0,1.26fr) minmax(0,.83fr);gap:16px}
+#main .grid article:nth-child(2){grid-column:3;grid-row:1}
+#main .grid article:nth-child(3){grid-column:2;grid-row:1}
+article{border:1px solid var(--rule);border-radius:14px;box-shadow:0 3px 11px #20351504;min-width:0}
+header{min-height:0;padding:16px 18px;background:#fffefa;border-color:#e7e7df}
+header h2{font-size:18px}
+#basis strong{font-size:14px}
+#basis p{margin-top:2px}
+#history .row{min-height:62px}
+#history{max-height:620px}
+#history b,.inspect b{font-weight:600}
+#cf .row,#pop .row{padding:0;min-height:0}
+.inspect{width:100%;display:flex;text-align:left;align-items:center;gap:13px;border:none;border-radius:0;padding:13px 15px;min-height:67px}
+.inspect>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.inspect:hover{background:#f0f6f2;filter:none}
+.inspect em{font-weight:600;width:24px}
+.inspect small{display:block;margin-top:2px}
+.inspect .arrow{font-size:22px;color:#849993}
+#cf .row:nth-child(-n+3) em{color:var(--green)}
+#cf .row:first-child em,#pop .row:first-child em{border-bottom:2px solid}
+#basis .green,.green{color:#02695c}
+#results h1{margin-bottom:6px}
+#results .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#results .finding{font-size:16px}
+#results .legend{line-height:1.8}
+#pair{max-width:100%}
+.segment{display:grid;grid-template-columns:110px 1fr 160px 64px;align-items:center;gap:24px;margin:16px 0;font-size:14px}
+.segment strong:last-child{text-align:right}
+.stack,.counts{display:flex}
+.stack{height:14px;overflow:hidden;border-radius:6px;background:#f1f1ee}
+.stack .better{background:#158472}
+.stack .equal{background:#d8dfda}
+.stack .worse{background:#dc7644}
+.counts span{width:33%;text-align:right;font-weight:bold}
+.counts .better{color:#086753}
+.counts .equal{color:#617270}
+.counts .worse{color:#b74c19}
+dialog{width:min(640px,94vw);color:var(--ink);background:#fffefa;border:none;border-radius:17px;padding:28px;max-height:87vh;box-shadow:0 24px 80px #06212636;overflow-wrap:anywhere}
+dialog::backdrop{background:#0a2635a6}
+#closeDetails{float:right;border:0;background:var(--paper);width:36px;height:36px;font:23px/1 "Segoe UI",sans-serif}
+#filmTitle{font-size:24px;line-height:1.35;margin:12px 0 5px}
+#contributions{border-top:1px solid var(--rule);margin-top:18px;font-size:14px}
+#contributions h3{margin:16px 0 6px}
+.terms{margin:10px 0}
+.term{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:12px 2px;border-bottom:1px solid var(--rule)}
+.term small{grid-column:1/-1}
+.term span{font-weight:bold}
+@media(max-width:1150px){
+ .settings .row{gap:8px}
+ #reset{margin-left:0}
+ .settings select{margin-left:0}
+ .feature{width:65%}
+ #main .grid{grid-template-columns:minmax(0,1fr) minmax(0,1.22fr)}
+ #main .grid article:nth-child(2){grid-column:1;grid-row:2}
+ #main .grid article:nth-child(3){grid-column:2;grid-row:1/3}
+}
+@media(max-width:760px){
+ nav>div{gap:10px;padding:10px 4%}
+ strong.logo{font-size:19px;gap:6px;margin-right:0}
+ nav button,nav a{font-size:14px;padding:6px 3px}
+ nav .upload{font-size:12px;padding:5px 8px}
+ .hero svg{width:100%}
+ .hero::after{background:linear-gradient(90deg,#0e333aeb,#0e333a8a 60%,#0e333a25)}
+ .feature{padding:20px;width:95%}
+ .feature h1{font-size:28px}
+ #main .grid,#results .grid{grid-template-columns:minmax(0,1fr)}
+ #main .grid article:nth-child(n){grid-row:auto;grid-column:1}
+ #main .grid article:nth-child(2){order:1}
+ .settings .row{display:grid;grid-template-columns:1fr 1fr}
+ .settings label{display:flex;flex-direction:column;min-width:0;gap:3px}
+ .settings #uid{width:100%}
+ .settings button{align-self:end}
+ #reset{grid-column:1/-1}
+ .alert{align-items:start;flex-direction:column;gap:0;padding:10px}
+ #undo{padding:6px 0 0}
+ #undo:disabled{display:none}
+ .segment{grid-template-columns:1fr 115px 55px;gap:5px;font-size:13px}
+ .stack{grid-column:1/-1;grid-row:2;height:10px}
+ #results .finding{font-size:14px}
+ dialog{padding:20px}
+ #history{max-height:295px}
+}
+@media(max-width:550px){
+ nav>div{justify-content:space-between;gap:4px 8px}
+ nav .upload{order:0;margin:0}
+ nav #play,nav #stats,nav #dbLink{order:1;text-align:center;flex:1 0 27%}
+ nav .logo{flex:1 0 38%}
+ .context{gap:3px}
+ main{padding-top:14px}
+ .hero{min-height:190px}
+ .hero svg{right:-25%;width:150%}
+ .feature p{font-size:13px}
+ .featureNav{gap:7px}
+ .feature{width:100%}
+ .featureNav #explain{padding:0 10px}
+ .featureNav button{flex-shrink:0}
+ .featureNav button:not(#explain){background:#0e333a8a}
+ #source{font-size:13px}
+}
