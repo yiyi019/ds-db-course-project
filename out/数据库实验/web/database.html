@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>映单 · 数据库实验</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#102f37;--green:#087365;--edge:#d9e1dc;--muted:#536a6b;--accent:#d95b34}
+body{margin:0;background:#f6f5ef;color:var(--ink);font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+nav,main{width:min(1140px,94%);margin:auto}
+nav,.line,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav,.line{justify-content:space-between}
+nav{padding:16px 0;border-bottom:1px solid var(--edge)}
+a{color:var(--green);text-underline-offset:4px}
+.logo{font-weight:850;font-size:24px;text-decoration:none;letter-spacing:2px;color:var(--ink)}
+.logo::before{content:"";display:inline-block;width:10px;height:19px;transform:skew(-15deg);margin-right:9px;border-left:6px solid var(--green);border-right:6px solid var(--accent)}
+section,.hero{margin:22px 0;padding:clamp(16px,3vw,32px);border-radius:14px;border:1px solid var(--edge);background:#fff}
+.hero,pre{background:var(--ink);color:white}
+.hero p,.hero small{color:#c8e2de}
+h1,h2,h3,p{margin:0 0 10px}
+h1{font-size:clamp(25px,3.2vw,37px);line-height:1.3}
+h2{font-size:22px}h3{font-size:17px}
+h2 span{color:#b84825;margin-right:12px}
+p,small,footer{color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding-top:16px;border-top:1px solid #466065;margin-top:20px}
+.facts strong{display:block;font-size:clamp(23px,3vw,32px);line-height:1.3}
+label{font-size:14px}
+select,button{padding:8px 10px;border:1px solid #bdceca;border-radius:8px;background:white;color:var(--ink);font:inherit;cursor:pointer;max-width:100%}
+select{margin-left:4px}
+button[aria-pressed=true],button:hover{background:var(--green);color:#fff;border-color:var(--green)}
+:focus-visible{outline:3px solid #da633c;outline-offset:3px}
+.controls{margin:12px 0}
+.detail{background:#eaf5f0;border-radius:10px;padding:12px 15px;margin:14px 0;overflow-wrap:anywhere}
+.detail p{margin:4px 0 0}
+.scroll{overflow:auto;margin-bottom:10px}
+table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap}
+td,th{padding:10px;border-bottom:1px solid var(--edge)}
+td:first-child,th:first-child{text-align:left}
+th{font-size:13px;color:var(--muted)}
+td.hit{background:linear-gradient(to right,#daf0e8 var(--w),transparent var(--w));background-size:100% 66%;background-repeat:no-repeat;background-position:center;font-weight:bold}
+details{border-top:1px solid var(--edge);margin-top:16px;padding-top:14px}
+summary{cursor:pointer;font-weight:700;margin-bottom:8px}
+.browser{display:grid;grid-template-columns:minmax(205px,25%) minmax(0,1fr);gap:20px;margin-top:20px}
+#choices{display:grid;gap:5px;align-content:start}
+#choices button{text-align:left;border-color:transparent}
+.panel{min-width:0}
+pre{font:14px/1.65 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:18px;border-radius:12px;max-height:30em;overflow:auto;tab-size:2}
+img{display:block;width:100%;margin:auto}
+footer{margin:20px 0 42px;overflow-wrap:anywhere}
+@media(max-width:700px){
+ .facts{grid-template-columns:repeat(2,1fr)}
+ .browser{grid-template-columns:1fr}
+ #choices{display:flex;overflow:auto;padding:5px}
+ #choices button{flex-shrink:0;border-color:var(--edge)}
+ .controls{gap:8px}
+ pre{font-size:13px;padding:12px}
+ section,.hero{margin:14px 0}
+}
+</style>
+<nav><a class="logo" href="../01_双击演示.html">映单</a><a href="../01_双击演示.html">← 返回评分与推荐</a></nav>
+<main>
+<div class="hero">
+  <h1>数据库实验</h1>
+  <p>从一条评分到一张推荐榜，沿着批次编号核对入库、命中和回读结果。</p>
+  <small id="snapshot">离线查看实验记录。页面不会连接数据库或执行 SQL。</small>
+  <div id="facts" class="facts"></div>
+</div>
+<p id="missing" role="alert">未能读取数据库摘要，请检查 web/database.js 是否与网页放在一起。</p>
+<section id="audit" hidden>
+  <div class="line"><h2><span>01</span>批次回读</h2>
+    <div class="controls"><a id="report">database.json</a><a id="csv">batches.csv</a></div>
+  </div>
+  <p>每轮写入两套划分与两种参数方案的四种组合。第二轮重复写入，检验新旧批次能否独立读取。</p>
+  <div class="controls" id="filters">
+    <label>数据划分<select id="split"><option>ua</option><option>ub</option></select></label>
+    <label>近邻数<select id="profile"><option value="fixed10">固定 10</option><option value="selected">验证集选参</option></select></label>
+    <label>写入轮次<select id="round"><option value="0">第一轮</option><option value="1">第二轮</option></select></label>
+  </div>
+  <div class="detail" id="auditNote" aria-live="polite"></div>
+  <div class="scroll" tabindex="0" role="region" aria-label="批次结果，窄屏可左右滚动">
+    <table><thead><tr><th>模型</th><th>近邻数</th><th>推荐条数</th><th>实际命中</th><th>记录命中</th><th>训练交集</th><th>热门补位</th><th>召回率</th></tr></thead>
+    <tbody id="batchRows"></tbody></table>
+  </div>
+  <p>每个模型为 943 位用户各保存 10 条推荐。绿色条表示实际命中数相对本批最高值的比例。命中指推荐电影在该用户测试集中获 4 或 5 分。召回率按有正例的用户取平均。</p>
+  <button id="explain">查看命中与训练交集的统计 SQL ↓</button>
+  <details><summary>哪些无效写入被拒绝了？</summary>
+    <p>下表展示 SQLite 返回的约束错误。对合法修改，实验还在回滚后检查了评分是否恢复。</p>
+    <div class="scroll"><table><thead><tr><th>检验内容</th><th>引擎返回或检查结果</th></tr></thead>
+      <tbody id="constraints"></tbody></table></div>
+    <p id="readback"></p>
+  </details>
+</section>
+<section id="browser" hidden>
+  <h2><span>02</span>SQL Server 脚本导读</h2>
+  <p>以下是项目中的 T-SQL 原文。上面的 SQLite 核验使用兼容表结构，运行查询时去掉 SET NOCOUNT 并将 TOP 改为 LIMIT。此批次没有测量 SQL Server 的索引收益。</p>
+  <div class="controls" id="groups">
+    <button data-group="queries">查询 · 8</button><button data-group="ddl">建表 · 9</button><button data-group="indexes">索引实验 · 2</button>
+  </div>
+  <div class="browser">
+    <div id="choices"></div>
+    <div class="panel">
+      <div class="line"><h3 id="caption"></h3><a id="source"></a></div>
+      <pre id="code" tabindex="0"></pre>
+      <div class="detail" id="hint"></div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="line"><h2><span>03</span>表之间如何关联</h2><a href="../sql/04_ER.svg" target="_blank" rel="noopener">打开可放大的原图 ↗</a></div>
+  <p>Ratings 保存用户与电影的评分，RatingSplits 为同一条评分标记不同的划分。沿 Runs → ModelResults → Recommendations 查看一批实验的模型指标和逐人榜单。</p>
+  <img src="../sql/04_ER.svg" alt="第 3 版数据库的九张表、主外键与一对多关系">
+</section>
+<footer>核对代码请查看 <a href="../src/stage3.py">stage3.py</a> 中的 verify_runs、check_queries 及 <a href="../src/db.py">db.py</a> 中的 readback。网页摘要由 <a href="../experiments/database_page.py">database_page.py</a> 生成。</footer>
+</main>
+<script src="database.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('en-US');
+function node(tag,text){
+  const element=document.createElement(tag);
+  element.textContent=text;
+  return element;
+}
+const labels={
+  queries:['评分时间线','单部电影均分','带片名的历史','评分次数前十','高分且样本充足','最新 ItemCF 榜单','跨批次追踪','命中与训练交集'],
+  indexes:['单片均分','最新榜单']
+};
+const hints={
+  queries:[
+    '复合主键以 user_id 开头，有利于定位用户。按评分时间倒序时仍可能需要排序。',
+    'IX_movie 以 movie_id 定位电影并包含 rating，计算均分所需列都在索引内。可对照“索引实验”第一项。',
+    'Ratings 主键按用户、电影排列，Movies 主键可供片名关联。',
+    '这里统计所有评分次数。IX_movie 可供按电影分组，按票数排序仍需计算聚合结果。',
+    'IX_movie 包含电影编号和评分。必须先汇总，再筛选均分超过 4 且评分次数超过 50 的电影。',
+    '先找该用户和方法的最大批次编号，再按名次读出结果。候选索引 IX_latest 仅在临时表中测试。',
+    '用 run_id 和 method 关联模型与明细。只用 run_id 会把同批次的不同模型混在一起。',
+    '按划分、用户和电影连接评分。A、V 命中表示训练交集，T 且达到高分阈值才计入实际命中。LEFT JOIN 保留没有对应评分的推荐。'
+  ],
+  ddl:[
+    '记录当前模式版本，约束要求版本值为 3。','年龄必须在 1～120 之间，性别代码限于本数据集使用的两种取值。',
+    '用电影编号作为主键，允许上映日期缺失。','用户与电影组成主键，同一对只能出现一次。电影索引包含评分列。',
+    '登记划分标识，例如 ua 与 ub。','复合外键确保每个划分标记都指向一条真实评分。',
+    '批次与划分关联，同时记录随机种子、数据摘要、榜单长度和高分阈值。',
+    '同一批次可比较多个模型，批次编号与方法共同确定一行指标。',
+    '主键约束每个用户在指定模型下的名次，唯一键避免同一电影编号重复上榜。跨编号的同一影片由推荐程序另行检查。'
+  ],
+  indexes:[
+    '在独立 SQL Server 实验库中临时移除并重建 IX_movie，比较逻辑读与建索引成本，随后回滚事务。',
+    '用本会话临时表构造 1、10、100 批数据。候选 IX_latest 按方法、用户和批次降序排列。比较读写及建索引代价前，还需核对结果一致性。'
+  ]
+};
+function init(data){
+  const {db,rows,batch}=data;
+  labels.ddl=data.ddl.map(sql=>sql.match(/dbo\.(\w+)/)[1]);
+  $('snapshot').textContent=batch+'   /   '+db.engine+'  ·  离线记录，页面不连接数据库或执行 SQL。';
+  $('report').href='../runs/'+batch+'/stage3/database.json';
+  $('csv').href='../runs/'+batch+'/stage3/batches.csv';
+  for(const [label,n] of [['实验批次',db.batches],['模型结果',db.model_results],['回读推荐明细',db.readback_rows],['训练交集',db.forbidden_seen]]){
+    const div=node('div','');
+    div.append(node('strong',fmt(n)),node('small',label));
+    $('facts').append(div);
+  }
+  const checks={duplicate:'重复评分',range:'评分越界',foreign_key:'外键缺失',age:'年龄越界',gender:'无效性别代码',timestamp:'无效时间戳',update_and_rollback:'更新后回滚'};
+  for(const [key,message] of Object.entries(db.constraints)){
+    const tr=node('tr','');
+    tr.append(node('td',checks[key]),node('td',message===true?'已恢复原值':String(message)));
+    $('constraints').append(tr);
+  }
+  $('readback').textContent='两轮写入共回读 '+fmt(db.readback_rows)+' 条推荐。写入前按四种组合复算了 '+fmt(db.scores_recomputed)+' 个推荐分数。';
+  function render(){
+    const match=rows.filter(r=>r.split_id===$('split').value && r.profile===$('profile').value);
+    const id=[...new Set(match.map(r=>r.run_id))].sort()[$('round').value];
+    const group=match.filter(r=>r.run_id===id);
+    const max=Math.max(1,...group.map(r=>+r.actual_hits));
+    const ok=group.every(r=>r.hits===r.actual_hits && +r.forbidden_seen===0);
+    $('auditNote').replaceChildren(node('strong','批次 '+id+' · '+group[0].valid_users+' 位有效用户'),
+      node('p',ok?'四个模型的实际命中数均与记录一致，未推荐训练集中已经评过的电影。':'本批存在差异，请核对原始 CSV。'));
+    $('batchRows').replaceChildren();
+    for(const r of group){
+      const tr=node('tr','');
+      const hit=node('td',fmt(r.actual_hits));
+      hit.className='hit';
+      hit.style.setProperty('--w',(100*r.actual_hits/max)+'%');
+      tr.append(node('td',r.method),node('td',+r.L?r.L:'—'),node('td',fmt(r.recommendations)),hit,
+        node('td',fmt(r.hits)),node('td',r.forbidden_seen),node('td',r.fallback_slots),node('td',(+r.recall*100).toFixed(2)+'%'));
+      $('batchRows').append(tr);
+    }
+  }
+  function show(group,index=0){
+    const file=group==='queries'?'02_queries.sql':group==='ddl'?'01_schema.sql':['03_index.sql','04_latest_index.sql'][index];
+    $('source').href='../sql/'+file;
+    $('source').textContent=file;
+    $('code').textContent=data[group][index];
+    $('code').scrollTop=0;
+    $('hint').textContent=hints[group][index];
+    $('caption').textContent=labels[group][index];
+    for(const btn of $('groups').children) btn.setAttribute('aria-pressed',btn.dataset.group===group);
+    if($('choices').dataset.active!==group){
+      $('choices').dataset.active=group;
+      $('choices').replaceChildren(...labels[group].map((title,i)=>{
+        const btn=node('button',(i+1)+' · '+title);
+        btn.onclick=()=>show(group,i);
+        return btn;
+      }));
+    }
+    Array.from($('choices').children).forEach((btn,i)=>btn.setAttribute('aria-pressed',i===index));
+  }
+  $('filters').onchange=render;
+  for(const btn of $('groups').children) btn.onclick=()=>show(btn.dataset.group);
+  $('explain').onclick=()=>{
+    show('queries',7);
+    $('choices').lastChild.focus({preventScroll:true});
+    $('choices').scrollLeft=$('choices').scrollWidth;
+    $('browser').scrollIntoView();
+  };
+  render();
+  show('queries',7);
+  $('missing').hidden=true;
+  $('audit').hidden=$('browser').hidden=false;
+  $('choices').scrollLeft=$('choices').scrollWidth;
+}
+if(window.databaseSnapshot) init(window.databaseSnapshot);
+</script>
+</html>
