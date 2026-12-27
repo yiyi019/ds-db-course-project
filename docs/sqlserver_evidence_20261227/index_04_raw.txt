@@ -1,0 +1,393 @@
+===== run 1 (sql_index_04.txt) =====
+batches indexed source_run
+------- ------- ----------
+1 0 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________00000000003A”。扫描计数 2，逻辑读取次数 187，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+1 1 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________00000000003A”。扫描计数 2，逻辑读取次数 5，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+10 0 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________00000000003A”。扫描计数 2，逻辑读取次数 259，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+10 1 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________00000000003A”。扫描计数 2，逻辑读取次数 6，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+100 0 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________00000000003A”。扫描计数 2，逻辑读取次数 260，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+100 1 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________00000000003A”。扫描计数 2，逻辑读取次数 7，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed build_us insert_us insert_rows
+------- ------- -------- --------- -----------
+1 0 NULL 247557 37720
+1 1 43074 318571 37720
+10 0 NULL 196800 37720
+10 1 431210 252278 37720
+100 0 NULL 150643 37720
+100 1 4937705 320519 37720
+
+
+===== run 2 (sql_index_04_run2.txt) =====
+batches indexed source_run
+------- ------- ----------
+1 0 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________00000000003F”。扫描计数 2，逻辑读取次数 187，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+1 1 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________00000000003F”。扫描计数 2，逻辑读取次数 5，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+10 0 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________00000000003F”。扫描计数 2，逻辑读取次数 264，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+10 1 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________00000000003F”。扫描计数 2，逻辑读取次数 6，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+100 0 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________00000000003F”。扫描计数 2，逻辑读取次数 265，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+100 1 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________00000000003F”。扫描计数 2，逻辑读取次数 7，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed build_us insert_us insert_rows
+------- ------- -------- --------- -----------
+1 0 NULL 200265 37720
+1 1 29382 251658 37720
+10 0 NULL 145568 37720
+10 1 396466 252931 37720
+100 0 NULL 147562 37720
+100 1 5043694 373295 37720
+
+
+===== run 3 (sql_index_04_run3.txt) =====
+batches indexed source_run
+------- ------- ----------
+1 0 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________000000000044”。扫描计数 2，逻辑读取次数 187，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+1 1 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________000000000044”。扫描计数 2，逻辑读取次数 5，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+10 0 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________000000000044”。扫描计数 2，逻辑读取次数 254，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+10 1 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________000000000044”。扫描计数 2，逻辑读取次数 6，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+100 0 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________000000000044”。扫描计数 2，逻辑读取次数 256，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed source_run
+------- ------- ----------
+100 1 1798383047532414
+rank_no title score
+------- ----- -----
+1 Shawshank Redemption, The (1994) 48.535120529906024
+2 Schindler's List (1993) 46.376154434032955
+3 One Flew Over the Cuckoo's Nest (1975) 45.449727099892755
+4 E.T. the Extra-Terrestrial (1982) 44.51803347818764
+5 Casablanca (1942) 44.192846349532971
+6 Stand by Me (1986) 40.575332541124311
+7 Vertigo (1958) 40.429742893409845
+8 Rear Window (1954) 40.424026034230167
+9 To Kill a Mockingbird (1962) 39.705464253774508
+10 Star Trek: The Wrath of Khan (1982) 39.41667525363102
+表“Movies”。扫描计数 0，逻辑读取次数 20，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+表“#BatchRecs__________________________________________________________________________________________________________000000000044”。扫描计数 2，逻辑读取次数 7，物理读取次数 0，页面服务器读取次数 0，预读读取次数 0，页面服务器预读读取次数 0，LOb 逻辑读取次数 0，LOB 逻辑读取次数 0，LOB 页面服务器读取次数 0，LOB 预读读取次数 0，LOB 页面服务器预读读取次数 0。
+Microsoft SQL Server 2005 XML Showplan
+--------------------------------------
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.599" Build="17.0.1000.7"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT r.rank_no,m.title,r.score FROM #BatchRecs r JOIN dbo.Movies m ON m.movie_id
+batches indexed build_us insert_us insert_rows
+------- ------- -------- --------- -----------
+1 0 NULL 162165 37720
+1 1 27527 240757 37720
+10 0 NULL 161101 37720
+10 1 410944 255770 37720
+100 0 NULL 141190 37720
+100 1 4917648 317507 37720
+
+
