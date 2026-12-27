@@ -72,7 +72,7 @@
   "index_04": [
     {
       "batches": 1,
-      "rows": 9430,
+      "rows": 37720,
       "before_io": [
         187,
         187,
@@ -91,12 +91,25 @@
       "median": {
         "before_io": 187,
         "after_io": 5,
-        "build_us": 29382
-      }
+        "build_us": 29382,
+        "before_insert_us": 200265,
+        "after_insert_us": 251658
+      },
+      "insert_rows": 37720,
+      "before_insert_us": [
+        247557,
+        200265,
+        162165
+      ],
+      "after_insert_us": [
+        318571,
+        251658,
+        240757
+      ]
     },
     {
       "batches": 10,
-      "rows": 94300,
+      "rows": 377200,
       "before_io": [
         259,
         264,
@@ -115,12 +128,25 @@
       "median": {
         "before_io": 259,
         "after_io": 6,
-        "build_us": 410944
-      }
+        "build_us": 410944,
+        "before_insert_us": 161101,
+        "after_insert_us": 252931
+      },
+      "insert_rows": 37720,
+      "before_insert_us": [
+        196800,
+        145568,
+        161101
+      ],
+      "after_insert_us": [
+        252278,
+        252931,
+        255770
+      ]
     },
     {
       "batches": 100,
-      "rows": 943000,
+      "rows": 3772000,
       "before_io": [
         260,
         265,
@@ -139,12 +165,34 @@
       "median": {
         "before_io": 260,
         "after_io": 7,
-        "build_us": 4937705
-      }
+        "build_us": 4937705,
+        "before_insert_us": 147562,
+        "after_insert_us": 320519
+      },
+      "insert_rows": 37720,
+      "before_insert_us": [
+        150643,
+        147562,
+        141190
+      ],
+      "after_insert_us": [
+        320519,
+        373295,
+        317507
+      ]
     }
   ],
   "caveats": [
     "Single-machine single-session measurements; absolute numbers vary by environment.",
-    "index_03/index_04 timings are medians of 3 runs on 2026-12-27; logical reads were identical across runs for index_03 and index_04 after-index."
-  ]
+    "index_03/index_04 timings are medians of 3 runs on 2026-12-27; logical reads were identical across runs for index_03 and index_04 after-index.",
+    "Rows = batches * 37720 (4 methods * 943 users * 10 ranks). Each timed insert added one batch and was rolled back. Timings exclude commit and rollback.",
+    "Logical reads for index_04 refer to #BatchRecs alone. The 18 ShowPlanXML prefixes cannot establish plan operators or index depth."
+  ],
+  "index_04_plan_capture": {
+    "source": "index_04_raw.txt",
+    "status": "truncated",
+    "fragments": 18,
+    "characters_per_fragment": 256,
+    "complete_plans": 0
+  }
 }

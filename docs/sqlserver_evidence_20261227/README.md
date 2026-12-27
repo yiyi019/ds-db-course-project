@@ -24,7 +24,7 @@ sqlcmd -S localhost -E -C -d T1_MovieLab_Demo -i sql/03_index.sql -W -f 65001 -o
 sqlcmd -S localhost -E -C -d T1_MovieLab_Demo -i sql/04_latest_index.sql -W -f 65001 -o runs/sql_index_04.txt -b
 ```
 
-`03`、`04` 除第 1 轮外又各重复 2 轮，共 3 轮；下表耗时与逻辑读取中位数。
+以上为当时的执行命令。`03` 和 `04` 各运行 3 轮，下表采用三轮中位数。原始命令中的 `-W` 没有解除 XML 的显示长度限制。新采集请使用第 5 节的方法，并另存到新目录。
 
 ## 1. 基线：建库、导入、约束
 
@@ -48,7 +48,7 @@ sqlcmd -S localhost -E -C -d T1_MovieLab_Demo -i sql/04_latest_index.sql -W -f 6
 | scores_recomputed | 150,880 |
 | latest_itemcf_checked | true |
 
-与仓库里的 SQLite 版本对比，除 `engine` 外这些数字完全一致。
+以上计数和[正式 SQLite 批次](../../out/数据库实验/runs/final_20261223/stage3/database.json)一致。两者均检查了同片过滤（`entity_filter_checked=true`）。回读程序的 `index_benchmark_run=false` 仅表示这一环节没有计时，下面两项索引实验由独立 SQL 脚本完成。
 
 ## 3. `03_index.sql`：单片均分（事务内建索引，跑完回滚）
 
@@ -65,26 +65,50 @@ sqlcmd -S localhost -E -C -d T1_MovieLab_Demo -i sql/04_latest_index.sql -W -f 6
 
 ## 4. `04_latest_index.sql`：最新榜单（临时表 `#BatchRecs`）
 
-一份 seed 推荐列表 9,430 行（943 用户 × 10）；批次数 1 / 10 / 100 对应 9,430 / 94,300 / 943,000 行。
+[生成脚本](../../out/数据库实验/sql/04_latest_index.sql)用 ItemCF 确定批次号，再按该批次号复制全部模型。单个模型有 943 × 10 = 9,430 行，一批有 **4 × 9,430 = 37,720 行**。原始输出 18 条计时记录的 `insert_rows` 均为 37,720。下表行数是追加前的表规模。
 
-| 批次 | 无索引逻辑读（3 轮） | 建 IX_latest 后逻辑读 | 建索引 build_us（3 轮） | 中位数 build_us |
-| ---: | --- | ---: | --- | ---: |
-| 1 | 187 / 187 / 187 | 5 | 43,074 / 29,382 / 27,527 | 29,382 |
-| 10 | 259 / 264 / 254 | 6 | 431,210 / 396,466 / 410,944 | 410,944 |
-| 100 | 260 / 265 / 256 | 7 | 4,937,705 / 5,043,694 / 4,917,648 | 4,937,705 |
+| 批次 | 已有行数 | 无索引逻辑读（3 轮） | 建 IX_latest 后逻辑读 | 建索引 build_us（3 轮） | 中位数 build_us |
+| ---: | ---: | --- | ---: | --- | ---: |
+| 1 | 37,720 | 187 / 187 / 187 | 5 | 43,074 / 29,382 / 27,527 | 29,382 |
+| 10 | 377,200 | 259 / 264 / 254 | 6 | 431,210 / 396,466 / 410,944 | 410,944 |
+| 100 | 3,772,000 | 260 / 265 / 256 | 7 | 4,937,705 / 5,043,694 / 4,917,648 | 4,937,705 |
 
-每轮查询的 Movies 表逻辑读恒为 20；`#BatchRecs` 的逻辑读从 187–260 降到 5–7（约 −97.3%～−97.7%）。索引没有改变结果：脚本自带断言，每轮都通过了 `BeforeRecs` 与 `AfterRecs` 的集合比较。建索引本身要花 0.03 / 0.41 / 4.94 s（随行数增长）。
+表中只统计 `#BatchRecs`。每次联查的 `Movies` 另有 20 页逻辑读。索引前后的名次、片名和得分通过脚本内的双向集合差检查。
 
-第 1 轮 `#Costs` 还记录了单批插入耗时：无索引 150,643–247,557 µs，有索引 252,278–320,519 µs（每格只有 1 次采样，波动大）。只能说索引带来写入维护成本，不宜当作精确结论；原始输出见 `index_04_raw.txt`。
+### 追加一批的写入成本
 
-## 5. 怎么读这些数字
+[原始输出](index_04_raw.txt)每轮末尾的 `#Costs` 都记录了追加 37,720 行所用的时间。下表单位为毫秒，倍数按两组中位数相除计算。
 
-- 以上是**这台 Windows 机器、这一次复跑**的量级记录，不是标准答案。CPU、SQL Server 版本、内存、统计信息都会影响绝对数。
-- 对数据库来说比时间更稳的是**逻辑读**：`03` 的 323→3 和 `04` 的约 260→约 6，来自覆盖索引把扫描变成查找，方向和量级基本可复现。
-- 本记录不改变 README 里的正式展示口径（仍以 SQLite 离线批次 `runs/final_20261223` 为准）；它只补上“SQL 脚本能在真 SQL Server 上跑”和索引有没有用的证据。
+| 已有批次 | 无新增索引（三轮） | 有 IX_latest（三轮） | 无索引中位数 | 有索引中位数 | 耗时倍数 |
+| ---: | --- | --- | ---: | ---: | ---: |
+| 1 | 247.557 / 200.265 / 162.165 | 318.571 / 251.658 / 240.757 | 200.265 | 251.658 | 1.26 |
+| 10 | 196.800 / 145.568 / 161.101 | 252.278 / 252.931 / 255.770 | 161.101 | 252.931 | 1.57 |
+| 100 | 150.643 / 147.562 / 141.190 | 320.519 / 373.295 / 317.507 | 147.562 | 320.519 | 2.17 |
 
-## 文件
+脚本计时到插入完成，随后回滚。未计入提交或回滚时间。读查询有预热，写入没有单独预热，每轮先测无新增索引再测有索引。三轮均观察到写入耗时增加，具体倍数只适用于本次环境与顺序。
 
-- `stage3_database.json` — `--stage3 --sql` 的 database.json 副本
-- `index_03_raw.txt` / `index_04_raw.txt` — 3 轮 sqlcmd 原始输出拼接（含中文本地化的 STATISTICS IO 消息与执行计划 XML）
-- `summary.json` — 本文表格的机读版本
+## 5. 执行计划的留档限制
+
+`index_04_raw.txt` 中 18 段 `ShowPlanXML` 都只有开头 256 个字符，缺少闭合标签，完整计划为 0 份。不能据此推断索引层数或访问算子。逻辑读来自独立的 `STATISTICS IO` 消息，耗时和行数来自 `#Costs`，两者仍可核对。
+
+已有数据足以复核表格。若后续实验需要分析算子，优先在 SSMS 另存实际计划。通过 ODBC 版 sqlcmd 导出时，针对本实验移除 `-W`，用 `-y 0` 解除 XML 输出长度限制，详见 [Microsoft 的参数说明](https://learn.microsoft.com/en-us/sql/tools/sqlcmd/sqlcmd-utility?view=sql-server-ver17#-y-variable_length_type_display_width)。下例只在已经授权、已写入四模型批次的独立实验库中运行，沿用上面的环境变量。
+
+```powershell
+$dest = Join-Path "runs" ("plans_" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $dest -ErrorAction Stop | Out-Null
+$outFile = Join-Path $dest "index_04.txt"
+sqlcmd -S $env:T1_SERVER -E -C -d $env:T1_DB -i sql/04_latest_index.sql -y 0 -w 65535 -f 65001 -o $outFile -b
+if ($LASTEXITCODE -ne 0) { throw "sqlcmd 执行失败" }
+$text = Get-Content $outFile -Raw -Encoding UTF8
+$plans = [regex]::Matches($text, '(?s)<ShowPlanXML\b.*?</ShowPlanXML>')
+if ($plans.Count -ne 6) { throw "单轮应有 6 份完整计划" }
+foreach ($plan in $plans) { [void]([xml]$plan.Value) }
+```
+
+新采集的计划应标明日期、引擎和对应轮次，不能用它们填补本次缺失的 XML。
+
+## 6. 留档文件
+
+- [stage3_database.json](stage3_database.json) 保存去重版 SQL Server 回读结果。
+- [index_03_raw.txt](index_03_raw.txt) 和 [index_04_raw.txt](index_04_raw.txt) 保留三轮 sqlcmd 原始输出，后者的 XML 仅为片段。
+- [summary.json](summary.json) 包含各轮读写数据及中位数，耗时以微秒计。`rows` 表示已有行数，`insert_rows` 表示本次追加行数。
