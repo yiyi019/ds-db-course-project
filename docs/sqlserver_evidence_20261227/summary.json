@@ -1,0 +1,150 @@
+{
+  "date": "2026-12-27",
+  "engine": "Microsoft SQL Server 2025 (RTM) 17.0.1000.7 (X64) Developer Edition",
+  "os": "Windows 10 Home China 10.0 <X64> (Build 26300)",
+  "python": "3.14.7",
+  "client": {
+    "sqlcmd": "Client SDK ODBC 180",
+    "driver": "ODBC Driver 18 for SQL Server",
+    "pyodbc": "5.5.0"
+  },
+  "database": "T1_MovieLab_Demo",
+  "dataset_sha256": "50d2a982c66986937beb9ffb3aa76efe955bf3d5c6b761f4e3a7cd717c6a3229",
+  "baseline_sql": {
+    "status": "PASS",
+    "c11_vs_python": "PASS 943/943",
+    "constraint_sqlstates": {
+      "duplicate": "23000",
+      "range": "23000",
+      "foreign_key": "23000",
+      "age": "23000",
+      "gender": "23000",
+      "timestamp": "23000"
+    },
+    "update_and_rollback": true
+  },
+  "stage3_sql": {
+    "engine": "SQL Server",
+    "entity_filter_checked": true,
+    "schema_version": 3,
+    "rounds": 2,
+    "batches": 8,
+    "model_results": 32,
+    "readback_rows": 301760,
+    "forbidden_seen": 0,
+    "constraints": {
+      "duplicate": "23000",
+      "range": "23000",
+      "foreign_key": "23000",
+      "age": "23000",
+      "gender": "23000",
+      "timestamp": "23000",
+      "update_and_rollback": true
+    },
+    "scores_recomputed": 150880,
+    "latest_itemcf_checked": true,
+    "index_benchmark_run": false
+  },
+  "index_03": {
+    "rows": [
+      {
+        "before": 323,
+        "after": 3,
+        "build_us": 59286
+      },
+      {
+        "before": 323,
+        "after": 3,
+        "build_us": 59881
+      },
+      {
+        "before": 323,
+        "after": 3,
+        "build_us": 46535
+      }
+    ],
+    "median": {
+      "before": 323,
+      "after": 3,
+      "build_us": 59286
+    }
+  },
+  "index_04": [
+    {
+      "batches": 1,
+      "rows": 9430,
+      "before_io": [
+        187,
+        187,
+        187
+      ],
+      "after_io": [
+        5,
+        5,
+        5
+      ],
+      "build_us": [
+        43074,
+        29382,
+        27527
+      ],
+      "median": {
+        "before_io": 187,
+        "after_io": 5,
+        "build_us": 29382
+      }
+    },
+    {
+      "batches": 10,
+      "rows": 94300,
+      "before_io": [
+        259,
+        264,
+        254
+      ],
+      "after_io": [
+        6,
+        6,
+        6
+      ],
+      "build_us": [
+        431210,
+        396466,
+        410944
+      ],
+      "median": {
+        "before_io": 259,
+        "after_io": 6,
+        "build_us": 410944
+      }
+    },
+    {
+      "batches": 100,
+      "rows": 943000,
+      "before_io": [
+        260,
+        265,
+        256
+      ],
+      "after_io": [
+        7,
+        7,
+        7
+      ],
+      "build_us": [
+        4937705,
+        5043694,
+        4917648
+      ],
+      "median": {
+        "before_io": 260,
+        "after_io": 7,
+        "build_us": 4937705
+      }
+    }
+  ],
+  "caveats": [
+    "Single-machine single-session measurements; absolute numbers vary by environment.",
+    "index_03/index_04 timings are medians of 3 runs on 2026-12-27; logical reads were identical across runs for index_03 and index_04 after-index."
+  ]
+}
