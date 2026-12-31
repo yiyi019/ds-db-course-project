@@ -9,8 +9,9 @@ from urllib.request import urlopen
 ROOT=Path(__file__).resolve().parents[1]
 DATA=ROOT/'data'
 
-# 只指定正式批次。其他实验通过 --input 显式读取。
+# DEFAULT_BATCH 供四模型历史对照和两模型基线使用，当前模型入口固定读取 FIVE_BATCH。
 DEFAULT_BATCH=ROOT/'runs'/'final_20261223'
+FIVE_BATCH=ROOT/'runs'/'independent_20261229'
 URL='https://files.grouplens.org/datasets/movielens/ml-100k.zip'
 SHA='50d2a982c66986937beb9ffb3aa76efe955bf3d5c6b761f4e3a7cd717c6a3229'
 
@@ -43,6 +44,16 @@ def result_source(source=None, *, baseline=False):
     if source is None or (folder/part).is_dir():
         return folder/part
     return folder
+
+
+def model_source(source=None, *, baseline=False):
+    """当前模型缺失时明确报错，只有显式输入或基线模式才读取历史数据。"""
+    if source is None and not baseline:
+        path = FIVE_BATCH/'stage2'
+        if not (path/'run.json').is_file() or not (FIVE_BATCH/'verification.json').is_file():
+            raise FileNotFoundError(f'五模型批次不完整，请补齐 {FIVE_BATCH} 或用 --input 指定历史批次')
+        return path
+    return result_source(source,baseline=baseline)
 
 
 def new_output(label):
@@ -83,6 +94,18 @@ def validate_split(allrows,base,test,users,label='ua'):
     if counts!={u:10 for u in users}:
         raise ValueError(f'{label}.test 必须为每位用户保留 10 条评分')
 
+def validation_split(base, seed=42):
+    """只从当前官方训练子集按用户抽取 20%，顺序与历史 ua 规则一致。"""
+    rng = random.Random(seed)
+    by_user = defaultdict(list)
+    for row in sorted(base):
+        by_user[row[0]].append(row)
+    held = set()
+    for rows in by_user.values():
+        held.update(rng.sample(rows,round(len(rows)*.2)))
+    return [r for r in base if r not in held], sorted(held)
+
+
 def prepare(destination=ROOT,*,offline=False):
     data=destination/'data'
     out=destination/'results'
@@ -117,11 +140,8 @@ def prepare(destination=ROOT,*,offline=False):
             raise ValueError('重复或非法记录',u,m)
         seen.add((u,m))
     validate_split(allrows,base,test,uid)
-    rng=random.Random(42)
-    by_user=defaultdict(list)
-    for row in sorted(base): by_user[row[0]].append(row)
-    val=set()
-    for rows in by_user.values(): val.update(rng.sample(rows,round(len(rows)*.2)))
+    _,validation=validation_split(base)
+    val=set(validation)
     test=set(test)
     save(data/'users.csv','user_id,age,gender,occupation',users)
     save(data/'aliases.csv','movie_id,entity_id',aliases.items())

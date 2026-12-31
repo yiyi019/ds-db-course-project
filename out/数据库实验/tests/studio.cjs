@@ -33,7 +33,7 @@ async function check(browser) {
   for (const split of ['ua', 'ub']) for (const profile of ['fixed10', 'selected']) {
     await page.selectOption('#dataset', split);
     await page.selectOption('#profile', profile);
-    for (let i=0; i<4; ++i) {
+    for (let i=0; i<5; ++i) {
       await page.selectOption('#pair', String(i));
       const r = await page.evaluate(() =>
         window.movieLabPaired.groups[el('dataset').value+'_'+el('profile').value][+el('pair').value]);
@@ -79,23 +79,44 @@ async function check(browser) {
   await page.click('#dbLink');
   await page.waitForSelector('#audit');
   const batches = new Set();
-  for (const split of ['ua','ub']) for (const profile of ['fixed10','selected']) {
-    await page.selectOption('#split', split);
-    await page.selectOption('#profile', profile);
-    for (const index of ['0','1']) {
-      await page.selectOption('#round', index);
-      batches.add(await page.innerText('#auditNote strong'));
-      assert.equal(await page.locator('#batchRows tr').count(), 4);
+  assert.equal(await page.inputValue('#engine'),'windows');
+  for(const engine of ['windows','local']){
+    await page.selectOption('#engine',engine);
+    const win=engine==='windows';
+    assert.match(await page.innerText('#snapshot'),win?/SQL Server/:/SQLite/);
+    assert.equal(await page.locator('#constraints tr').count(),7);
+    assert.equal((await page.locator('#constraints').textContent()).includes('23000'),win);
+    for(const id of ['report','csv']){
+      const url=await page.locator('#'+id).evaluate(e=>e.href);
+      assert.match(url,win?/sqlserver_evidence_20261231/:/independent_20261229/);
+      assert.ok(require('node:fs').existsSync(new URL(url)));
+    }
+    for (const split of ['ua','ub']) for (const profile of ['fixed10','selected']) {
+      await page.selectOption('#split', split);
+      await page.selectOption('#profile', profile);
+      for (const index of ['0','1']) {
+        await page.selectOption('#round', index);
+        batches.add(await page.innerText('#auditNote strong'));
+        const rows=page.locator('#batchRows tr');
+        assert.equal(await rows.count(), 5);
+        assert.equal(await rows.filter({hasText:'EASE'}).locator('td').nth(1).innerText(),'λ=300');
+        const chosen=profile==='fixed10'?10:split==='ua'?150:300;
+        for(const method of ['ItemCF-IUF','IUF-Weighted'])
+          assert.equal(await rows.filter({hasText:method}).locator('td').nth(1).innerText(),'L='+chosen);
+      }
     }
   }
-  assert.equal(batches.size, 8);
-  for (const [group,n] of [['ddl',9],['queries',8],['indexes',2]]) {
+  assert.equal(batches.size, 16);
+  for (const [group,n] of [['ddl',9],['queries',8],['indexes',3],['scenarios',2]]) {
     await page.click('[data-group="'+group+'"]');
     assert.equal(await page.locator('#choices button').count(), n);
     await page.locator('#choices button').last().click();
     assert.ok((await page.innerText('#code')).length > 20);
   }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.click('#winResults');
+  await page.waitForSelector('#winDb');
+  assert.match(await page.innerText('#sqlEngine'),/377,200/);
   assert.deepEqual(errors, []);
 }
 (async () => {

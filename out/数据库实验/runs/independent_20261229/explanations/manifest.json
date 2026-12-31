@@ -1,0 +1,9 @@
+{
+  "summary.csv": "419408b1b3761abf5b07453e196658637aad221dcd6923e978e565de44fd0080",
+  "counterfactual_summary.csv": "6c19224b0136a088f2b78b4180823943df5f0d8bfaaef05b5e6ca465b2fa0e20",
+  "raw.csv": "8e50db3be93e846aa0aa87d9b991cdba4f917b92f0fb0f62952da131b9bbbc89",
+  "checks.json": "eb95e37a8eea73c08a06a808c9830d21374ead9fa1d91c58f8ea6f40328079c4",
+  "counterfactual.csv": "431d71a06b741834c55be1c4a33e008d25b9986d8b2b46bfa14eea4a4c93e535",
+  "run.json": "d08cd6bb1abf2296e616e0d526b335eae91ce848c17d2af7a45d06fe71d6dd21",
+  "per_user.csv.gz": "b8854049c9506cd61bc41cca013b58610aac5cc5ffe8c0ee2ab402b77fa1ad95"
+}

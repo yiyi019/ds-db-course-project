@@ -1,0 +1,38 @@
+{
+  "ua": {
+    "sha": "c239e29c2c87a56fb26d4ef8de83aa2e49c9c2ba4b93c019dedf1d5ace837f3b",
+    "train": 90570,
+    "test": 9430,
+    "users": 943,
+    "ties": 0,
+    "unreachable": 36,
+    "cold": 0
+  },
+  "ub": {
+    "sha": "a0ac736eb069560a56f85c0a6ec5f0782e16349e4ef5548b918ced076fd01699",
+    "train": 90570,
+    "test": 9430,
+    "users": 943,
+    "ties": 0,
+    "unreachable": 28,
+    "cold": 0
+  },
+  "personal": {
+    "sha": "d3d467d389645dcd4366a8cd9304eef895597a61be719caf3174404667a5eac1",
+    "train": 89716,
+    "test": 10284,
+    "users": 943,
+    "ties": 422,
+    "unreachable": 28,
+    "cold": 0
+  },
+  "global": {
+    "sha": "d078fb124e99586332f0de6b4f3f4fc30f0c062ae5c533295e10e1f07b421809",
+    "train": 79999,
+    "test": 20001,
+    "users": 301,
+    "ties": 1,
+    "unreachable": 4,
+    "cold": 192
+  }
+}

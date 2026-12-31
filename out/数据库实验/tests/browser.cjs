@@ -13,12 +13,13 @@ const zip = [path.join(root,'ml-100k.zip'), path.resolve(root,'../../ml-100k.zip
 async function checkStudy(page,data) {
   const rows = id=>page.locator('#'+id+' tbody tr').evaluateAll(
     tr=>tr.map(row=>Array.from(row.cells,c=>c.textContent)));
-  const chart = async (id,name)=>{
+  const current = data.official ? await page.evaluate(()=>window.movieLabFive) : data;
+  const chart = async (id,name,source=data)=>{
     const img=page.locator('#'+id);
     await img.evaluate(i=>i.decode());
     const url=new URL(await img.evaluate(i=>i.src));
-    assert.equal(url.searchParams.get('batch'),data.batch);
-    const base=data.official ? path.join(target,'runs',data.batch,'charts') : target;
+    assert.equal(url.searchParams.get('batch'),source.batch);
+    const base=data.official ? path.join(target,'runs',source.batch,'charts') : target;
     assert.equal(fileURLToPath(url),path.resolve(base,name+'.png'));
   };
   const pct=x=>(100*x).toFixed(2)+'%';
@@ -35,11 +36,18 @@ async function checkStudy(page,data) {
     await page.selectOption('#dataset',d);
     await page.selectOption('#profile',p);
     const group=data.models[d+'_'+p];
-    assert.equal(group.length,4);
-    assert.deepEqual(await rows('modelTable'),group.map(r=>[r.method,String(r.L||'—'),
+    assert.equal(group.length,data.easeLambda?5:4);
+    assert.deepEqual(await rows('modelTable'),group.map(r=>[r.method,r.lambda?'λ='+r.lambda:String(r.L||'—'),
       number(r.hits),pct(r.precision),pct(r.recall),pct(r.ndcg),pct(r.coverage),number(r.covered)]));
     assert.ok((await page.locator('#modelLegend').textContent()).includes(String(group[0].users)));
     await chart('testPlot','test_'+d+'_'+p);
+    if(data.official){
+      await chart('fiveTestPlot','test_'+d+'_'+p,current);
+      await chart('fiveValidationPlot','validation_'+d,current);
+      assert.deepEqual(await rows('fiveTable'),current.models[d+'_'+p].map(r=>[r.method,
+        r.lambda?'λ='+r.lambda:String(r.L||'—'),number(r.hits),pct(r.precision),pct(r.recall),
+        pct(r.ndcg),pct(r.coverage),number(r.covered)]));
+    }
     assert.equal(await page.locator('#weightStudy').isVisible(),!!data.weights);
     if(data.weights){
       assert.match(await page.locator('#weightSplit').innerText(),new RegExp(d+' 测试集'));
@@ -50,15 +58,15 @@ async function checkStudy(page,data) {
   for(const mode of ['mixed','independent'])for(const n of [10000,50000,100000]){
     await page.selectOption('#workload',mode);
     await page.selectOption('#size',String(n));
-    const group=data.timing[mode].filter(r=>r[0]===n);
+    const group=current.timing[mode].filter(r=>r[0]===n);
     assert.equal(group.length,4);
     const names={array:'顺序表',sorted:'有序表',hash:'普通哈希表',indexed:'带索引哈希表'};
     assert.deepEqual(await rows('storeTable'),group.map(r=>[names[r[1]],
       ...r.slice(2,7).map(v=>v.toFixed(4)),(r[7]/1048576).toFixed(2)]));
-    await chart('timingPlot','timing_'+mode);
+    await chart('timingPlot','timing_'+mode,current);
   }
-  await chart('validationPlot','validation');
-  await chart('memoryPlot','memory');
+  await chart('validationPlot',data.lambdas?'validation_ua':'validation');
+  await chart('memoryPlot','memory',current);
 }
 
 async function checkBrokenSnapshots(browser) {
@@ -77,13 +85,39 @@ async function checkBrokenSnapshots(browser) {
     const best=page.locator('#cf b'), before=await best.allTextContents();
     assert.equal(before.length,10);
     await page.locator('#stats').click();
-    assert.ok(await page.locator('#study').isHidden());
-    assert.match(await page.locator('#studyNote').textContent(),change===null?/缺少实验摘要/:/摘要不完整/);
+    assert.ok(await page.isVisible('#fivePanel'));
+    for(const id of ['archiveMetrics','weightStudy','baselineNav'])assert.ok(await page.isHidden('#'+id),id);
+    assert.match(await page.innerText('#batchLabel'),/^正式批次/);
+    assert.doesNotMatch(await page.innerText('#batchLabel'),/历史批次/);
+    await page.selectOption('#dataset','ub');await page.selectOption('#profile','selected');
+    assert.equal(await page.locator('#fiveTable tbody tr').count(),5);
+    assert.match(await page.locator('#fiveTable tbody tr').nth(2).innerText(),/25\.32%/);
+    assert.equal(await page.locator('#storeTable tbody tr').count(),4);
+    for(const id of ['evidence','paired','labCompare'])assert.ok(await page.isVisible('#'+id),id);
+    await page.locator('#currentPlots summary').click();
+    await page.locator('#fiveTestPlot').evaluate(img=>img.decode());
+    assert.match(await page.getAttribute('#fiveTestPlot','src'),/test_ub_selected\.png/);
     await page.locator('#play').click();
     await page.getByLabel('夜航 评分').selectOption('2');
     assert.notDeepEqual(await best.allTextContents(),before);
     await page.locator('#reset').click();
     assert.deepEqual(await best.allTextContents(),before);
+  }
+  body=original;
+  await page.route('**/web/five.js',route=>route.abort());
+  await page.goto(pathToFileURL(path.join(root,'01_双击演示.html')).href);
+  await page.click('#stats');
+  assert.match(await page.innerText('#fiveWarning'),/仅为四模型历史结果/);
+  assert.ok(await page.isHidden('#fivePanel'));
+  assert.ok(await page.isHidden('#evidence'));
+  assert.match(await page.innerText('#batchLabel'),/^历史批次/);
+  for(const broken of [null,'window.movieLabResults={batch:"broken"}']){
+    body=broken;
+    await page.goto(pathToFileURL(path.join(root,'01_双击演示.html')).href);
+    await page.click('#stats');
+    assert.ok(await page.isHidden('#study'));
+    assert.match(await page.textContent('#studyNote'),broken===null?/缺少实验摘要/:/摘要不完整/);
+    await page.click('#play');assert.equal(await page.locator('#cf b').count(),10);
   }
   assert.deepEqual(errors,[]);
   await page.close();
@@ -229,7 +263,8 @@ async function check(page) {
   const data = await page.evaluate(()=>window.movieLabResults);
   if (data) {
     assert.ok(data.batch);
-    assert.equal(await snapshot.getAttribute('data-batch'),data.batch);
+    const batch = data.official ? await page.evaluate(()=>window.movieLabFive.batch) : data.batch;
+    assert.equal(await snapshot.getAttribute('data-batch'),batch);
   }
   if (data?.kind==='stage2') {
     await checkStudy(page,data);

@@ -1,4 +1,4 @@
-"""ItemCF 的物品相似度只用当前训练子集构造。"""
+"""近邻相似度和 EASE 系数均只用当前训练子集构造。"""
 import csv, hashlib, json, math
 from pathlib import Path
 import numpy as np
@@ -11,7 +11,34 @@ POPULAR = 'Popular'
 ITEM = 'ItemCF'
 IUF = 'ItemCF-IUF'
 WEIGHTED = 'IUF-Weighted'
+# 四模型批次和独立对照仍沿用 METHODS，新批次在其上追加 EASE。
 METHODS = (POPULAR, ITEM, IUF, WEIGHTED)
+EASE = 'EASE'
+FORMAL_METHODS = (*METHODS, EASE)
+EASE_REG = 300
+EASE_GRID = (10, 50, 100, 300, 1000)
+
+
+def fit_ease(x, reg):
+    """二值训练矩阵按列归一化求 EASE 系数，禁止自身预测自身。"""
+    if not math.isfinite(reg) or reg <= 0:
+        raise ValueError('EASE 正则项必须是有限正数')
+    x = np.asarray(x, dtype=np.float64)
+    gram = x.T @ x
+    gram.flat[::len(gram)+1] += reg
+    precision = np.linalg.solve(gram, np.eye(len(gram)))
+    precision /= -np.diag(precision).copy()[None, :]
+    np.fill_diagonal(precision, 0)
+    if not np.isfinite(precision).all():
+        raise ValueError('EASE 系数异常')
+    return precision
+
+
+def parameters(method, value):
+    """选参表存各模型的实际参数。EASE 没有近邻截断。"""
+    return {'lambda': value} if method == EASE else {'L': value}
+
+
 WEIGHT_LABELS = {'adaptive':'自适应加权', 'binary':'原始二值', 'raw':'全评分加权', 'centered':'均值中心化'}
 DEFAULT_WEIGHTS = 'adaptive'
 
@@ -54,6 +81,7 @@ class Recommender:
         self.votes = self.fav.sum(axis=0)
         self.pop = np.argsort(-self.votes, kind='stable')
         self._neighbors = {}
+        self._ease = None
         # 只在选取候选时按实体去重。传入空映射可以复算按原编号发布的旧批次。
         if aliases is None:
             aliases = MOVIE_ALIASES if shape==(943,1682) else {}
@@ -80,43 +108,72 @@ class Recommender:
             self._neighbors[iuf] = sim, order
         return self._neighbors[iuf]
 
-    def recommend(self, method, L, k=10, *, user_id=None, weights=None):
-        """返回榜单和末尾补位数。正式评估不传 weights，保留四个模型原有定义。"""
-        if method not in METHODS or k < 1 or L < 0 or (method == POPULAR) != (L == 0):
-            raise ValueError('热门榜要求 L=0，协同过滤要求 L>0，K 必须为正数')
+    def coefficients(self, method, param):
+        """返回历史电影到候选电影的实际系数，便于按行核验预测贡献。"""
+        if method == EASE:
+            if self._ease is None or self._ease[0] != param:
+                self._ease = param, fit_ease(self.fav, param)
+            return self._ease[1]
+        if method not in (ITEM, IUF, WEIGHTED) or param < 1:
+            raise ValueError('需要个性化模型及有效参数')
+        sim, order = self.neighbors(method in (IUF, WEIGHTED))
+        index = order[:, :param]
+        rows = np.arange(len(sim))[:, None]
+        truncated = np.zeros_like(sim)
+        truncated[rows, index] = sim[rows, index]
+        return truncated
+
+    def recommend_at(self, method, value, k=10, **kwargs):
+        """按冻结方案中的模型参数评分。"""
+        if method == EASE:
+            return self.recommend(method, 0, k, regularization=value, **kwargs)
+        return self.recommend(method, value, k, **kwargs)
+
+    def recommend(self, method, L=0, k=10, *, user_id=None, weights=None, regularization=EASE_REG):
+        """返回榜单和末尾补位数。正式评估不传 weights，采用各模型的训练口径。"""
+        if method not in FORMAL_METHODS or k < 1 or L < 0 or (method in (POPULAR,EASE)) != (L == 0):
+            raise ValueError('热门榜和 EASE 要求 L=0，近邻模型要求 L>0，K 必须为正数')
         if user_id is not None and not 1<=user_id<=len(self.seen):
             raise ValueError('用户编号越界')
         if weights is not None and weights not in WEIGHT_LABELS:
             raise ValueError(f'未知权重策略 {weights}')
         subset = slice(None) if user_id is None else slice(user_id-1,user_id)
         if method != POPULAR:
-            sim, order = self.neighbors(method in (IUF, WEIGHTED))
             if weights is None:
                 history = (self.strength if method == WEIGHTED else self.fav)[subset]
             else:
                 history = rating_weights(self.ratings[subset], weights, method)
-            if user_id is None:
-                index = order[:,:L]
-                rows = np.arange(len(sim))[:,None]
-                truncated = np.zeros_like(sim)
-                truncated[rows,index] = sim[rows,index]
-                scores = history @ truncated
+            if method == EASE:
+                coefficients = self.coefficients(EASE, regularization)
+                if user_id is None:
+                    scores = history @ coefficients
+                else:
+                    active = np.flatnonzero(history[0])
+                    scores = history[:,active] @ coefficients[active]
+            elif user_id is None:
+                scores = history @ self.coefficients(method, L)
             else:
                 # 负权可以抵消相似电影的正贡献。
+                sim, order = self.neighbors(method in (IUF, WEIGHTED))
                 scores = np.zeros((1,len(sim)))
                 for movie in np.flatnonzero(history[0]):
                     ids = order[movie,:L]
                     scores[0,ids] += history[0,movie]*sim[movie,ids]
             # 抵消后的微小舍入误差和负分都不能成为个性化依据。
-            if weights in ('centered','adaptive'):
+            if method == EASE or weights in ('centered','adaptive'):
                 scores[scores <= 1e-12] = 0
 
+        return self.rank_scores(None if method == POPULAR else scores, self.seen_entities[subset], k)
+
+    def rank_scores(self, scores, exclusions, k):
+        """排序和热门补位共享一个入口。反事实试验可固定原始已评实体集合。"""
+        popular = scores is None
         lists, fallback = [], []
-        for i, rated in enumerate(self.seen_entities[subset]):
+        for i, rated in enumerate(exclusions):
             blocked = rated.copy()
             expected = min(k, self.entity_count-len(rated))
             ids = []
-            if method != POPULAR:
+            if not popular:
                 for j in np.argsort(-scores[i], kind='stable'):
                     if len(ids) == expected or scores[i,j] <= 0:
                         break
@@ -133,9 +190,9 @@ class Recommender:
                         break
             entities = {self.entity[j] for j in ids}
             if len(ids)!=expected or len(entities)!=expected or not entities.isdisjoint(rated):
-                raise ValueError(f'用户 {user_id or i+1} 的榜单长度、去重或已评过滤校验失败')
-            fallback.append(len(ids)-scored if method != POPULAR else 0)
-            values = self.votes if method == POPULAR else scores[i]
+                raise ValueError(f'用户 {i+1} 的榜单长度、去重或已评过滤校验失败')
+            fallback.append(0 if popular else len(ids)-scored)
+            values = self.votes if popular else scores[i]
             lists.append([(int(j)+1, float(values[j])) for j in ids])
         return lists, fallback
 

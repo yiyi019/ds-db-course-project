@@ -1,0 +1,99 @@
+{
+  "task": "W",
+  "mode": "full",
+  "status": "PASS",
+  "git": "2a35dda1384453f54b883bad74f3465f5a68138d",
+  "sources": {
+    "experiments/lab_export/run.py": "c9428af0876cb47de50fee97ee025a620e2a099a24b68b9fb9f7db8cfd765dfa",
+    "experiments/labcore.py": "459fc8dae006ca434a82a352c41be551cd5075671825ab2c728bc7c27f68ab9a",
+    "src/benchmarks.py": "3c0816a34a130414ec1a7a627dd91de689df46277d28479287f00495e868b0d1",
+    "src/charts.py": "11f6b6fbe5c1ab395eb17db9535c489d42a8cbbcf1043f5f355f8c6fac72497b",
+    "src/console.py": "49b3487bcab71af66627ae7ad2992d209652037d169c8f0f3e6117a8471cbf9d",
+    "src/db.py": "40ec4d987083c5a07517d8b23f96c68f07bb385476c9c377e9b387c0e8e58d5a",
+    "src/db_schema.py": "f3d053d620e5316448e50fa87d6c6d8b8b76a4b0f0f6e4a27c736c1edcab2460",
+    "src/integrity.py": "736187315ab226b4e103de67eca467d5a610874b89dd83e7dcc6e5ce9c087e95",
+    "src/interaction.py": "d733ec9ea7b1c64d0278e4b4bbbf5813ca42fce19b37e74722696f1792f08a38",
+    "src/local_app.py": "7681c65aa008334404cbadcd99e2002a3cc05b43aafe917c94e23ea20da9f6c8",
+    "src/local_ratings.py": "2a1ee60880948baf4974fbe3979823789943c7957232c128c4e681989aa81003",
+    "src/model.py": "6977328a2c8e8b4e85006bfa3fa7bd8204be4fb9e3d0f8de1f72e9d4ef4060b0",
+    "src/prepare.py": "fb28c468898eaa4acaf509e83a4d02c65a4ff33886388211538eb860e9fb4d12",
+    "src/run.py": "0e45d1eeb66f69dc36e24df79d52e6bb3e180bf9d7bce467e1399692e84eb86d",
+    "src/stage2.py": "ac8fa613247fe49e4d83feb839749bf7fc6167ebbba7ccbc370d18c028e39398",
+    "src/stage3.py": "86f91c09f3484f1ab19d9739bec9f3cdee4a6dd398bda46fd9306f69401b886d",
+    "web/lab/index.html": "365b995166460d8229f20d89a05dd07d49fe6da6e0e1c3ffae9e253425f070eb",
+    "web/lab/lab.css": "3c6a282baf78e8d514f8f23ac58ed856b4f0e0ed82e702a18a41ca3a88fa7ae9",
+    "web/lab/lab.js": "4ebe38231fbec5a5f0b7a9c939b95f14c0326bbed4c0a30abadfd92c786bbeaa"
+  },
+  "dataset": "50d2a982c66986937beb9ffb3aa76efe955bf3d5c6b761f4e3a7cd717c6a3229",
+  "params": {
+    "format": 1,
+    "neighbors": 10,
+    "guest": "frozen item neighbors, transient adaptive weights",
+    "labels": "mock only in smoke",
+    "counts": "rows in upstream summary files"
+  },
+  "python": "3.14.6",
+  "machine": "arm64",
+  "system": "Darwin",
+  "sqlite": "3.53.3",
+  "inputs": {
+    "M1": {
+      "name": "M1",
+      "path": "runs/p0_20261230/lab/M1",
+      "sha": "65533530263211c85ee19ad73ec99fd67ce962690fa3e9bb442effbcff405398"
+    },
+    "M2": {
+      "name": "M2",
+      "path": "runs/p0_20261230/lab/M2",
+      "sha": "4e5e03a31b194613a7bd8cb0808285a1da4c384e3d7a71682734b973d9d6230b"
+    },
+    "C1": {
+      "name": "C1",
+      "path": "runs/p0_20261230/lab/C1",
+      "sha": "d90a975dae3075aa093c40eabe861a236508683a07637ac9f2c6251cfd4c4322"
+    },
+    "C2": {
+      "name": "C2",
+      "path": "runs/p0_20261230/lab/C2",
+      "sha": "88a53a276ed05cb585a707a49f5cb858858bfa5621ee19ba0050acb570ba289b"
+    },
+    "F1": {
+      "name": "F1",
+      "path": "runs/p0_20261230/lab/F1",
+      "sha": "26399e7495f18e54ad94ca476fc39a3f162bee61eb893f457b9d4f74727b0212"
+    },
+    "D1": {
+      "name": "D1",
+      "path": "runs/p0_20261230/lab/D1",
+      "sha": "7ea551208b56c3ab570f486a3b37b9d4a0fa6a217981d548c986f05016ad8c0c"
+    },
+    "D2": {
+      "name": "D2",
+      "path": "runs/p0_20261230/lab/D2",
+      "sha": "4ee9fd06d7e589f1d1363d6c31b1f7290dab13079fad98b29552b0f9a65ae0d9"
+    }
+  },
+  "elapsed_s": 0.5597796250076499,
+  "argv": [
+    "python3",
+    "-B",
+    "experiments/lab_export/run.py",
+    "--mode",
+    "full",
+    "--input",
+    "runs/p0_20261230/lab/M1",
+    "--input",
+    "runs/p0_20261230/lab/M2",
+    "--input",
+    "runs/p0_20261230/lab/C1",
+    "--input",
+    "runs/p0_20261230/lab/C2",
+    "--input",
+    "runs/p0_20261230/lab/F1",
+    "--input",
+    "runs/p0_20261230/lab/D1",
+    "--input",
+    "runs/p0_20261230/lab/D2"
+  ],
+  "command": "python3 -B experiments/lab_export/run.py --mode full --input runs/p0_20261230/lab/M1 --input runs/p0_20261230/lab/M2 --input runs/p0_20261230/lab/C1 --input runs/p0_20261230/lab/C2 --input runs/p0_20261230/lab/F1 --input runs/p0_20261230/lab/D1 --input runs/p0_20261230/lab/D2"
+}

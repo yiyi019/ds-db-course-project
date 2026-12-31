@@ -1,0 +1,1517 @@
+{
+  "run_date": "2026-12-31",
+  "environment": {
+    "engine": "Microsoft SQL Server 2025 (RTM) - 17.0.1000.7 (X64) Express Edition",
+    "database_used": "T1_MovieLab_FiveModel (isolated temporary DB, dropped after verification)",
+    "sqlcmd_version": "17.0.1000.7 NT",
+    "python_version": "3.14.2",
+    "pyodbc_version": "5.5.0",
+    "odbc_driver": "ODBC Driver 18 for SQL Server (64-bit)"
+  },
+  "step1_stage3_5m": {
+    "status": "PASS",
+    "database": {
+      "engine": "SQL Server",
+      "entity_filter_checked": true,
+      "schema_version": 3,
+      "rounds": 2,
+      "batches": 8,
+      "model_results": 40,
+      "readback_rows": 377200,
+      "forbidden_seen": 0,
+      "constraints": {
+        "duplicate": "23000",
+        "range": "23000",
+        "foreign_key": "23000",
+        "age": "23000",
+        "gender": "23000",
+        "timestamp": "23000",
+        "update_and_rollback": true
+      },
+      "scores_recomputed": 188600,
+      "latest_itemcf_checked": true,
+      "index_benchmark_run": false
+    }
+  },
+  "step2_05_index_rw": {
+    "status": "PASS",
+    "seed_info": {
+      "seed_run": 1798686084837887,
+      "users_in_batch": 943,
+      "model_count": 5,
+      "k": 10,
+      "seed_rows": 47150
+    },
+    "rows_before_per_leg": 471050,
+    "trials_measured": "1..10 (trial 0 warm-up excluded)",
+    "reads": {
+      "r_movie50": {
+        "indexed_0": {
+          "logical_reads": {
+            "n": 10,
+            "median": 223.0,
+            "q25": 223.0,
+            "q75": 223.0,
+            "iqr": 0.0,
+            "min": 223.0,
+            "max": 223.0
+          },
+          "scans": {
+            "n": 10,
+            "median": 1.0,
+            "q25": 1.0,
+            "q75": 1.0,
+            "iqr": 0.0,
+            "min": 1.0,
+            "max": 1.0
+          },
+          "elapsed_ms": {
+            "n": 10,
+            "median": 5.0,
+            "q25": 5.0,
+            "q75": 5.75,
+            "iqr": 0.75,
+            "min": 4.0,
+            "max": 7.0
+          },
+          "cpu_ms": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 16.0
+          }
+        },
+        "indexed_1": {
+          "logical_reads": {
+            "n": 10,
+            "median": 3.0,
+            "q25": 3.0,
+            "q75": 3.0,
+            "iqr": 0.0,
+            "min": 3.0,
+            "max": 3.0
+          },
+          "scans": {
+            "n": 10,
+            "median": 1.0,
+            "q25": 1.0,
+            "q75": 1.0,
+            "iqr": 0.0,
+            "min": 1.0,
+            "max": 1.0
+          },
+          "elapsed_ms": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "cpu_ms": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          }
+        }
+      },
+      "b_u1": {
+        "indexed_0": {
+          "logical_reads": {
+            "n": 10,
+            "median": 1958.0,
+            "q25": 1958.0,
+            "q75": 1958.0,
+            "iqr": 0.0,
+            "min": 1958.0,
+            "max": 1958.0
+          },
+          "scans": {
+            "n": 10,
+            "median": 2.0,
+            "q25": 2.0,
+            "q75": 2.0,
+            "iqr": 0.0,
+            "min": 2.0,
+            "max": 2.0
+          },
+          "elapsed_ms": {
+            "n": 10,
+            "median": 34.5,
+            "q25": 30.5,
+            "q75": 36.0,
+            "iqr": 5.5,
+            "min": 27.0,
+            "max": 39.0
+          },
+          "cpu_ms": {
+            "n": 10,
+            "median": 31.5,
+            "q25": 19.75,
+            "q75": 32.0,
+            "iqr": 12.25,
+            "min": 15.0,
+            "max": 47.0
+          }
+        },
+        "indexed_1": {
+          "logical_reads": {
+            "n": 10,
+            "median": 6.0,
+            "q25": 6.0,
+            "q75": 6.0,
+            "iqr": 0.0,
+            "min": 6.0,
+            "max": 6.0
+          },
+          "scans": {
+            "n": 10,
+            "median": 2.0,
+            "q25": 2.0,
+            "q75": 2.0,
+            "iqr": 0.0,
+            "min": 2.0,
+            "max": 2.0
+          },
+          "elapsed_ms": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "cpu_ms": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 15.0
+          }
+        }
+      },
+      "b_u2": {
+        "indexed_0": {
+          "logical_reads": {
+            "n": 10,
+            "median": 173.5,
+            "q25": 173.0,
+            "q75": 174.0,
+            "iqr": 1.0,
+            "min": 173.0,
+            "max": 174.0
+          },
+          "scans": {
+            "n": 10,
+            "median": 2.0,
+            "q25": 2.0,
+            "q75": 2.0,
+            "iqr": 0.0,
+            "min": 2.0,
+            "max": 2.0
+          },
+          "elapsed_ms": {
+            "n": 10,
+            "median": 3.0,
+            "q25": 2.0,
+            "q75": 3.0,
+            "iqr": 1.0,
+            "min": 2.0,
+            "max": 5.0
+          },
+          "cpu_ms": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 15.0
+          }
+        },
+        "indexed_1": {
+          "logical_reads": {
+            "n": 10,
+            "median": 6.0,
+            "q25": 6.0,
+            "q75": 6.0,
+            "iqr": 0.0,
+            "min": 6.0,
+            "max": 6.0
+          },
+          "scans": {
+            "n": 10,
+            "median": 2.0,
+            "q25": 2.0,
+            "q75": 2.0,
+            "iqr": 0.0,
+            "min": 2.0,
+            "max": 2.0
+          },
+          "elapsed_ms": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "cpu_ms": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          }
+        }
+      },
+      "b_u999": {
+        "indexed_0": {
+          "logical_reads": {
+            "n": 10,
+            "median": 1990.0,
+            "q25": 1990.0,
+            "q75": 1990.0,
+            "iqr": 0.0,
+            "min": 1990.0,
+            "max": 1990.0
+          },
+          "scans": {
+            "n": 10,
+            "median": 1.0,
+            "q25": 1.0,
+            "q75": 1.0,
+            "iqr": 0.0,
+            "min": 1.0,
+            "max": 1.0
+          },
+          "elapsed_ms": {
+            "n": 10,
+            "median": 32.0,
+            "q25": 32.0,
+            "q75": 38.75,
+            "iqr": 6.75,
+            "min": 27.0,
+            "max": 42.0
+          },
+          "cpu_ms": {
+            "n": 10,
+            "median": 32.0,
+            "q25": 31.25,
+            "q75": 43.25,
+            "iqr": 12.0,
+            "min": 31.0,
+            "max": 47.0
+          }
+        },
+        "indexed_1": {
+          "logical_reads": {
+            "n": 10,
+            "median": 3.0,
+            "q25": 3.0,
+            "q75": 3.0,
+            "iqr": 0.0,
+            "min": 3.0,
+            "max": 3.0
+          },
+          "scans": {
+            "n": 10,
+            "median": 1.0,
+            "q25": 1.0,
+            "q75": 1.0,
+            "iqr": 0.0,
+            "min": 1.0,
+            "max": 1.0
+          },
+          "elapsed_ms": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "cpu_ms": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          }
+        }
+      }
+    },
+    "writes": {
+      "insert": {
+        "indexed_0": {
+          "rows_written": 500,
+          "total_with_commit_us": {
+            "n": 10,
+            "median": 1484.5,
+            "q25": 994.5,
+            "q75": 2522.0,
+            "iqr": 1527.5,
+            "min": 0.0,
+            "max": 3021.0
+          },
+          "statement_us": {
+            "n": 10,
+            "median": 1484.5,
+            "q25": 994.5,
+            "q75": 2522.0,
+            "iqr": 1527.5,
+            "min": 0.0,
+            "max": 3021.0
+          },
+          "commit_us": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "allocated_pages": {
+            "n": 10,
+            "median": 233.0,
+            "q25": 233.0,
+            "q75": 233.0,
+            "iqr": 0.0,
+            "min": 233.0,
+            "max": 233.0
+          },
+          "index_pages": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "build_us": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          }
+        },
+        "indexed_1": {
+          "rows_written": 500,
+          "total_with_commit_us": {
+            "n": 10,
+            "median": 7238.5,
+            "q25": 6570.25,
+            "q75": 7707.5,
+            "iqr": 1137.25,
+            "min": 5443.0,
+            "max": 8519.0
+          },
+          "statement_us": {
+            "n": 10,
+            "median": 7238.5,
+            "q25": 6570.25,
+            "q75": 7707.5,
+            "iqr": 1137.25,
+            "min": 5443.0,
+            "max": 8519.0
+          },
+          "commit_us": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "allocated_pages": {
+            "n": 10,
+            "median": 522.0,
+            "q25": 522.0,
+            "q75": 522.0,
+            "iqr": 0.0,
+            "min": 522.0,
+            "max": 522.0
+          },
+          "index_pages": {
+            "n": 10,
+            "median": 287.0,
+            "q25": 287.0,
+            "q75": 287.0,
+            "iqr": 0.0,
+            "min": 287.0,
+            "max": 287.0
+          },
+          "build_us": {
+            "n": 10,
+            "median": 76648.0,
+            "q25": 73845.5,
+            "q75": 78407.0,
+            "iqr": 4561.5,
+            "min": 71492.0,
+            "max": 88222.0
+          }
+        }
+      },
+      "update": {
+        "indexed_0": {
+          "rows_written": 500,
+          "total_with_commit_us": {
+            "n": 10,
+            "median": 6277.0,
+            "q25": 2179.25,
+            "q75": 10018.25,
+            "iqr": 7839.0,
+            "min": 1502.0,
+            "max": 10810.0
+          },
+          "statement_us": {
+            "n": 10,
+            "median": 6277.0,
+            "q25": 2179.25,
+            "q75": 10018.25,
+            "iqr": 7839.0,
+            "min": 1502.0,
+            "max": 10810.0
+          },
+          "commit_us": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "allocated_pages": {
+            "n": 10,
+            "median": 233.0,
+            "q25": 233.0,
+            "q75": 233.0,
+            "iqr": 0.0,
+            "min": 233.0,
+            "max": 233.0
+          },
+          "index_pages": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "build_us": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          }
+        },
+        "indexed_1": {
+          "rows_written": 500,
+          "total_with_commit_us": {
+            "n": 10,
+            "median": 8645.0,
+            "q25": 4274.75,
+            "q75": 13425.75,
+            "iqr": 9151.0,
+            "min": 3005.0,
+            "max": 13885.0
+          },
+          "statement_us": {
+            "n": 10,
+            "median": 8645.0,
+            "q25": 4274.75,
+            "q75": 13425.75,
+            "iqr": 9151.0,
+            "min": 3005.0,
+            "max": 13885.0
+          },
+          "commit_us": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "allocated_pages": {
+            "n": 10,
+            "median": 522.0,
+            "q25": 522.0,
+            "q75": 522.0,
+            "iqr": 0.0,
+            "min": 522.0,
+            "max": 522.0
+          },
+          "index_pages": {
+            "n": 10,
+            "median": 287.0,
+            "q25": 287.0,
+            "q75": 287.0,
+            "iqr": 0.0,
+            "min": 287.0,
+            "max": 287.0
+          },
+          "build_us": {
+            "n": 10,
+            "median": 76648.0,
+            "q25": 73845.5,
+            "q75": 78407.0,
+            "iqr": 4561.5,
+            "min": 71492.0,
+            "max": 88222.0
+          }
+        }
+      },
+      "delete": {
+        "indexed_0": {
+          "rows_written": 500,
+          "total_with_commit_us": {
+            "n": 10,
+            "median": 5229.0,
+            "q25": 2270.5,
+            "q75": 8524.25,
+            "iqr": 6253.75,
+            "min": 1013.0,
+            "max": 9053.0
+          },
+          "statement_us": {
+            "n": 10,
+            "median": 5229.0,
+            "q25": 2270.5,
+            "q75": 8524.25,
+            "iqr": 6253.75,
+            "min": 1013.0,
+            "max": 9053.0
+          },
+          "commit_us": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "allocated_pages": {
+            "n": 10,
+            "median": 233.0,
+            "q25": 233.0,
+            "q75": 233.0,
+            "iqr": 0.0,
+            "min": 233.0,
+            "max": 233.0
+          },
+          "index_pages": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "build_us": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          }
+        },
+        "indexed_1": {
+          "rows_written": 500,
+          "total_with_commit_us": {
+            "n": 10,
+            "median": 6601.0,
+            "q25": 3001.5,
+            "q75": 11062.25,
+            "iqr": 8060.75,
+            "min": 2985.0,
+            "max": 13799.0
+          },
+          "statement_us": {
+            "n": 10,
+            "median": 6601.0,
+            "q25": 3001.0,
+            "q75": 11062.25,
+            "iqr": 8061.25,
+            "min": 2000.0,
+            "max": 13799.0
+          },
+          "commit_us": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 1003.0
+          },
+          "allocated_pages": {
+            "n": 10,
+            "median": 522.0,
+            "q25": 522.0,
+            "q75": 522.0,
+            "iqr": 0.0,
+            "min": 522.0,
+            "max": 522.0
+          },
+          "index_pages": {
+            "n": 10,
+            "median": 287.0,
+            "q25": 287.0,
+            "q75": 287.0,
+            "iqr": 0.0,
+            "min": 287.0,
+            "max": 287.0
+          },
+          "build_us": {
+            "n": 10,
+            "median": 76648.0,
+            "q25": 73845.5,
+            "q75": 78407.0,
+            "iqr": 4561.5,
+            "min": 71492.0,
+            "max": 88222.0
+          }
+        }
+      },
+      "append": {
+        "indexed_0": {
+          "rows_written": 47150,
+          "total_with_commit_us": {
+            "n": 10,
+            "median": 390632.0,
+            "q25": 383110.0,
+            "q75": 395430.75,
+            "iqr": 12320.75,
+            "min": 380767.0,
+            "max": 420412.0
+          },
+          "statement_us": {
+            "n": 10,
+            "median": 390632.0,
+            "q25": 383110.0,
+            "q75": 395430.75,
+            "iqr": 12320.75,
+            "min": 380767.0,
+            "max": 420412.0
+          },
+          "commit_us": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "allocated_pages": {
+            "n": 10,
+            "median": 5534.0,
+            "q25": 5530.0,
+            "q75": 5538.0,
+            "iqr": 8.0,
+            "min": 5530.0,
+            "max": 5538.0
+          },
+          "index_pages": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "build_us": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          }
+        },
+        "indexed_1": {
+          "rows_written": 47150,
+          "total_with_commit_us": {
+            "n": 10,
+            "median": 692545.5,
+            "q25": 680029.25,
+            "q75": 700293.25,
+            "iqr": 20264.0,
+            "min": 664489.0,
+            "max": 731395.0
+          },
+          "statement_us": {
+            "n": 10,
+            "median": 692545.5,
+            "q25": 680029.25,
+            "q75": 700293.25,
+            "iqr": 20264.0,
+            "min": 664489.0,
+            "max": 731395.0
+          },
+          "commit_us": {
+            "n": 10,
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 0.0,
+            "iqr": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "allocated_pages": {
+            "n": 10,
+            "median": 9031.0,
+            "q25": 9027.0,
+            "q75": 9035.0,
+            "iqr": 8.0,
+            "min": 9027.0,
+            "max": 9035.0
+          },
+          "index_pages": {
+            "n": 10,
+            "median": 3493.0,
+            "q25": 3493.0,
+            "q75": 3493.0,
+            "iqr": 0.0,
+            "min": 3493.0,
+            "max": 3493.0
+          },
+          "build_us": {
+            "n": 10,
+            "median": 1367802.0,
+            "q25": 1334620.25,
+            "q75": 1395483.75,
+            "iqr": 60863.5,
+            "min": 1276056.0,
+            "max": 1416031.0
+          }
+        }
+      }
+    }
+  },
+  "step3_07_filtered_topk": {
+    "status": "PASS",
+    "exact_match_f1_case2": true,
+    "both_variants_identical": true,
+    "top10": [
+      {
+        "rank": 1,
+        "movie_id": 286,
+        "votes": 298
+      },
+      {
+        "rank": 2,
+        "movie_id": 313,
+        "votes": 284
+      },
+      {
+        "rank": 3,
+        "movie_id": 300,
+        "votes": 252
+      },
+      {
+        "rank": 4,
+        "movie_id": 288,
+        "votes": 246
+      },
+      {
+        "rank": 5,
+        "movie_id": 302,
+        "votes": 239
+      },
+      {
+        "rank": 6,
+        "movie_id": 275,
+        "votes": 208
+      },
+      {
+        "rank": 7,
+        "movie_id": 294,
+        "votes": 197
+      },
+      {
+        "rank": 8,
+        "movie_id": 276,
+        "votes": 190
+      },
+      {
+        "rank": 9,
+        "movie_id": 475,
+        "votes": 180
+      },
+      {
+        "rank": 10,
+        "movie_id": 515,
+        "votes": 168
+      }
+    ],
+    "variant_0_no_index": {
+      "compile_time": {
+        "cpu_ms": 94,
+        "elapsed_ms": 100
+      },
+      "io": {
+        "#Answers": {
+          "table": "#Answers",
+          "scans": 0,
+          "logical_reads": 21,
+          "physical_reads": 0
+        },
+        "Worktable": {
+          "table": "Worktable",
+          "scans": 0,
+          "logical_reads": 0,
+          "physical_reads": 0
+        },
+        "Workfile": {
+          "table": "Workfile",
+          "scans": 0,
+          "logical_reads": 0,
+          "physical_reads": 0
+        },
+        "#F": {
+          "table": "#F",
+          "scans": 1,
+          "logical_reads": 9,
+          "physical_reads": 0
+        },
+        "#Seen": {
+          "table": "#Seen",
+          "scans": 1,
+          "logical_reads": 2,
+          "physical_reads": 0
+        }
+      },
+      "exec_time": {
+        "cpu_ms": 0,
+        "elapsed_ms": 3
+      }
+    },
+    "variant_1_with_IX_candidates": {
+      "compile_time": {
+        "cpu_ms": 6,
+        "elapsed_ms": 6
+      },
+      "io": {
+        "#Answers": {
+          "table": "#Answers",
+          "scans": 0,
+          "logical_reads": 20,
+          "physical_reads": 0
+        },
+        "Worktable": {
+          "table": "Worktable",
+          "scans": 0,
+          "logical_reads": 0,
+          "physical_reads": 0
+        },
+        "Workfile": {
+          "table": "Workfile",
+          "scans": 0,
+          "logical_reads": 0,
+          "physical_reads": 0
+        },
+        "#F": {
+          "table": "#F",
+          "scans": 1,
+          "logical_reads": 8,
+          "physical_reads": 0
+        },
+        "#Seen": {
+          "table": "#Seen",
+          "scans": 1,
+          "logical_reads": 2,
+          "physical_reads": 0
+        }
+      },
+      "exec_time": {
+        "cpu_ms": 0,
+        "elapsed_ms": 2
+      }
+    }
+  },
+  "step4_06_transactions": {
+    "status": "PASS",
+    "tag": "T1Tx_20261231",
+    "is_read_committed_snapshot_on": 0,
+    "tempdb_rcsi": 0,
+    "checks": {
+      "blind_overwrite_reproduced": true,
+      "conditional_update_conflict_detected": true,
+      "no_dirty_read_blocks_6_8": true,
+      "no_partial_batch_visible": true,
+      "pk_2627_rollback_clean_all_3_passes": true,
+      "batch2_atomic_commit_visible": true,
+      "concurrent_reads_no_blocking": true,
+      "final_trancount_zero": true,
+      "global_temp_tables_cleaned": true
+    },
+    "blocks_6_8_summary": [
+      {
+        "pass": 1,
+        "action": "ROLLBACK",
+        "during_behavior": "lock_timeout_1222",
+        "during_err": 1222,
+        "during_us": 1019075,
+        "after_r": 3,
+        "after_votes": 1,
+        "after_us": 0
+      },
+      {
+        "pass": 2,
+        "action": "COMMIT",
+        "during_behavior": "lock_timeout_1222",
+        "during_err": 1222,
+        "during_us": 1002735,
+        "after_r": 5,
+        "after_votes": 2,
+        "after_us": 1004
+      }
+    ],
+    "blocks_9_10_summary": [
+      {
+        "stop_after_inserts": 1,
+        "during_behavior": "lock_timeout_1222",
+        "during_err": 1222,
+        "during_us": 1012359,
+        "injected_pk_err": 2627,
+        "residual_b2_rows": 0,
+        "after_rollback_batches": [
+          1
+        ]
+      },
+      {
+        "stop_after_inserts": 2,
+        "during_behavior": "lock_timeout_1222",
+        "during_err": 1222,
+        "during_us": 1009107,
+        "injected_pk_err": 2627,
+        "residual_b2_rows": 0,
+        "after_rollback_batches": [
+          1
+        ]
+      },
+      {
+        "stop_after_inserts": 3,
+        "during_behavior": "lock_timeout_1222",
+        "during_err": 1222,
+        "during_us": 1013435,
+        "injected_pk_err": 2627,
+        "residual_b2_rows": 0,
+        "after_rollback_batches": [
+          1
+        ]
+      }
+    ],
+    "block_11_summary": {
+      "during_behavior": "lock_timeout_1222",
+      "during_err": 1222,
+      "after_commit_d_rows": [
+        {
+          "b": 2,
+          "pos": 1,
+          "m": 20
+        },
+        {
+          "b": 2,
+          "pos": 2,
+          "m": 10
+        }
+      ]
+    },
+    "block_12_13_summary": {
+      "a_tx_in_block12": 1,
+      "b_tx_in_block12": 1,
+      "a_final_trancount": 0,
+      "b_final_trancount": 0
+    }
+  },
+  "step5_04_latest_index_plans": {
+    "status": "PASS",
+    "showplan_xml_count": 6,
+    "all_6_xml_complete_and_valid": true,
+    "plans": [
+      {
+        "batches": 1,
+        "indexed": 0,
+        "total_rows_in_table": 47150,
+        "xml_bytes": 14549,
+        "xml_valid": true,
+        "estimated_subtree_cost": 0.0556967,
+        "query_cpu_ms": 3,
+        "query_elapsed_ms": 3,
+        "io": {
+          "Movies": {
+            "table": "Movies",
+            "scans": 0,
+            "logical_reads": 20,
+            "physical_reads": 0
+          },
+          "#BatchRecs": {
+            "table": "#BatchRecs",
+            "scans": 2,
+            "logical_reads": 189,
+            "physical_reads": 0
+          }
+        },
+        "access_operators": [
+          {
+            "physical_op": "Index Scan",
+            "logical_op": "Index Scan",
+            "table": "[#BatchRecs]",
+            "index": "[UQ__#BatchRe__9F48903888F496EE]",
+            "scan_direction": "BACKWARD",
+            "ordered": true,
+            "actual_rows": 1,
+            "actual_rows_read": 37711,
+            "actual_logical_reads": 186,
+            "actual_executions": 1
+          },
+          {
+            "physical_op": "Clustered Index Seek",
+            "logical_op": "Clustered Index Seek",
+            "table": "[#BatchRecs]",
+            "index": "[PK__#BatchRe__65C1E63E20DD6740]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 10,
+            "actual_rows_read": 10,
+            "actual_logical_reads": 3,
+            "actual_executions": 1
+          },
+          {
+            "physical_op": "Clustered Index Seek",
+            "logical_op": "Clustered Index Seek",
+            "table": "[Movies]",
+            "index": "[PK__Movies__83CDF749850B2A78]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 10,
+            "actual_rows_read": 10,
+            "actual_logical_reads": 20,
+            "actual_executions": 10
+          }
+        ],
+        "all_physical_ops": [
+          "Nested Loops",
+          "Nested Loops",
+          "Stream Aggregate",
+          "Top",
+          "Index Scan",
+          "Clustered Index Seek",
+          "Clustered Index Seek"
+        ],
+        "build_us": null,
+        "insert_1_batch_us": 459511,
+        "insert_rows": 47150
+      },
+      {
+        "batches": 1,
+        "indexed": 1,
+        "total_rows_in_table": 47150,
+        "xml_bytes": 14165,
+        "xml_valid": true,
+        "estimated_subtree_cost": 0.0292926,
+        "query_cpu_ms": 0,
+        "query_elapsed_ms": 0,
+        "io": {
+          "Movies": {
+            "table": "Movies",
+            "scans": 0,
+            "logical_reads": 20,
+            "physical_reads": 0
+          },
+          "#BatchRecs": {
+            "table": "#BatchRecs",
+            "scans": 2,
+            "logical_reads": 5,
+            "physical_reads": 0
+          }
+        },
+        "access_operators": [
+          {
+            "physical_op": "Index Seek",
+            "logical_op": "Index Seek",
+            "table": "[#BatchRecs]",
+            "index": "[IX_latest]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 1,
+            "actual_rows_read": 1,
+            "actual_logical_reads": 2,
+            "actual_executions": 1
+          },
+          {
+            "physical_op": "Clustered Index Seek",
+            "logical_op": "Clustered Index Seek",
+            "table": "[#BatchRecs]",
+            "index": "[PK__#BatchRe__65C1E63E20DD6740]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 10,
+            "actual_rows_read": 10,
+            "actual_logical_reads": 3,
+            "actual_executions": 1
+          },
+          {
+            "physical_op": "Clustered Index Seek",
+            "logical_op": "Clustered Index Seek",
+            "table": "[Movies]",
+            "index": "[PK__Movies__83CDF749850B2A78]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 10,
+            "actual_rows_read": 10,
+            "actual_logical_reads": 20,
+            "actual_executions": 10
+          }
+        ],
+        "all_physical_ops": [
+          "Nested Loops",
+          "Nested Loops",
+          "Stream Aggregate",
+          "Top",
+          "Index Seek",
+          "Clustered Index Seek",
+          "Clustered Index Seek"
+        ],
+        "build_us": 49400,
+        "insert_1_batch_us": 579009,
+        "insert_rows": 47150
+      },
+      {
+        "batches": 10,
+        "indexed": 0,
+        "total_rows_in_table": 471500,
+        "xml_bytes": 14570,
+        "xml_valid": true,
+        "estimated_subtree_cost": 0.0580442,
+        "query_cpu_ms": 2,
+        "query_elapsed_ms": 2,
+        "io": {
+          "Movies": {
+            "table": "Movies",
+            "scans": 0,
+            "logical_reads": 20,
+            "physical_reads": 0
+          },
+          "#BatchRecs": {
+            "table": "#BatchRecs",
+            "scans": 2,
+            "logical_reads": 249,
+            "physical_reads": 0
+          }
+        },
+        "access_operators": [
+          {
+            "physical_op": "Clustered Index Scan",
+            "logical_op": "Clustered Index Scan",
+            "table": "[#BatchRecs]",
+            "index": "[PK__#BatchRe__65C1E63E20DD6740]",
+            "scan_direction": "BACKWARD",
+            "ordered": true,
+            "actual_rows": 1,
+            "actual_rows_read": 37711,
+            "actual_logical_reads": 246,
+            "actual_executions": 1
+          },
+          {
+            "physical_op": "Clustered Index Seek",
+            "logical_op": "Clustered Index Seek",
+            "table": "[#BatchRecs]",
+            "index": "[PK__#BatchRe__65C1E63E20DD6740]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 10,
+            "actual_rows_read": 10,
+            "actual_logical_reads": 3,
+            "actual_executions": 1
+          },
+          {
+            "physical_op": "Clustered Index Seek",
+            "logical_op": "Clustered Index Seek",
+            "table": "[Movies]",
+            "index": "[PK__Movies__83CDF749850B2A78]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 10,
+            "actual_rows_read": 10,
+            "actual_logical_reads": 20,
+            "actual_executions": 10
+          }
+        ],
+        "all_physical_ops": [
+          "Nested Loops",
+          "Nested Loops",
+          "Stream Aggregate",
+          "Top",
+          "Clustered Index Scan",
+          "Clustered Index Seek",
+          "Clustered Index Seek"
+        ],
+        "build_us": null,
+        "insert_1_batch_us": 318744,
+        "insert_rows": 47150
+      },
+      {
+        "batches": 10,
+        "indexed": 1,
+        "total_rows_in_table": 471500,
+        "xml_bytes": 14168,
+        "xml_valid": true,
+        "estimated_subtree_cost": 0.0292926,
+        "query_cpu_ms": 0,
+        "query_elapsed_ms": 0,
+        "io": {
+          "Movies": {
+            "table": "Movies",
+            "scans": 0,
+            "logical_reads": 20,
+            "physical_reads": 0
+          },
+          "#BatchRecs": {
+            "table": "#BatchRecs",
+            "scans": 2,
+            "logical_reads": 6,
+            "physical_reads": 0
+          }
+        },
+        "access_operators": [
+          {
+            "physical_op": "Index Seek",
+            "logical_op": "Index Seek",
+            "table": "[#BatchRecs]",
+            "index": "[IX_latest]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 1,
+            "actual_rows_read": 1,
+            "actual_logical_reads": 3,
+            "actual_executions": 1
+          },
+          {
+            "physical_op": "Clustered Index Seek",
+            "logical_op": "Clustered Index Seek",
+            "table": "[#BatchRecs]",
+            "index": "[PK__#BatchRe__65C1E63E20DD6740]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 10,
+            "actual_rows_read": 10,
+            "actual_logical_reads": 3,
+            "actual_executions": 1
+          },
+          {
+            "physical_op": "Clustered Index Seek",
+            "logical_op": "Clustered Index Seek",
+            "table": "[Movies]",
+            "index": "[PK__Movies__83CDF749850B2A78]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 10,
+            "actual_rows_read": 10,
+            "actual_logical_reads": 20,
+            "actual_executions": 10
+          }
+        ],
+        "all_physical_ops": [
+          "Nested Loops",
+          "Nested Loops",
+          "Stream Aggregate",
+          "Top",
+          "Index Seek",
+          "Clustered Index Seek",
+          "Clustered Index Seek"
+        ],
+        "build_us": 741256,
+        "insert_1_batch_us": 797585,
+        "insert_rows": 47150
+      },
+      {
+        "batches": 100,
+        "indexed": 0,
+        "total_rows_in_table": 4715000,
+        "xml_bytes": 14126,
+        "xml_valid": true,
+        "estimated_subtree_cost": 0.0561751,
+        "query_cpu_ms": 2,
+        "query_elapsed_ms": 2,
+        "io": {
+          "Movies": {
+            "table": "Movies",
+            "scans": 0,
+            "logical_reads": 20,
+            "physical_reads": 0
+          },
+          "#BatchRecs": {
+            "table": "#BatchRecs",
+            "scans": 2,
+            "logical_reads": 195,
+            "physical_reads": 0
+          }
+        },
+        "access_operators": [
+          {
+            "physical_op": "Index Scan",
+            "logical_op": "Index Scan",
+            "table": "[#BatchRecs]",
+            "index": "[UQ__#BatchRe__9F48903888F496EE]",
+            "scan_direction": "BACKWARD",
+            "ordered": true,
+            "actual_rows": 1,
+            "actual_rows_read": 37711,
+            "actual_logical_reads": 190,
+            "actual_executions": 1
+          },
+          {
+            "physical_op": "Clustered Index Seek",
+            "logical_op": "Clustered Index Seek",
+            "table": "[#BatchRecs]",
+            "index": "[PK__#BatchRe__65C1E63E20DD6740]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 10,
+            "actual_rows_read": 10,
+            "actual_logical_reads": 5,
+            "actual_executions": 1
+          },
+          {
+            "physical_op": "Clustered Index Seek",
+            "logical_op": "Clustered Index Seek",
+            "table": "[Movies]",
+            "index": "[PK__Movies__83CDF749850B2A78]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 10,
+            "actual_rows_read": 10,
+            "actual_logical_reads": 20,
+            "actual_executions": 10
+          }
+        ],
+        "all_physical_ops": [
+          "Nested Loops",
+          "Nested Loops",
+          "Stream Aggregate",
+          "Top",
+          "Index Scan",
+          "Clustered Index Seek",
+          "Clustered Index Seek"
+        ],
+        "build_us": null,
+        "insert_1_batch_us": 340889,
+        "insert_rows": 47150
+      },
+      {
+        "batches": 100,
+        "indexed": 1,
+        "total_rows_in_table": 4715000,
+        "xml_bytes": 14177,
+        "xml_valid": true,
+        "estimated_subtree_cost": 0.0292926,
+        "query_cpu_ms": 0,
+        "query_elapsed_ms": 0,
+        "io": {
+          "Movies": {
+            "table": "Movies",
+            "scans": 0,
+            "logical_reads": 20,
+            "physical_reads": 0
+          },
+          "#BatchRecs": {
+            "table": "#BatchRecs",
+            "scans": 2,
+            "logical_reads": 8,
+            "physical_reads": 0
+          }
+        },
+        "access_operators": [
+          {
+            "physical_op": "Index Seek",
+            "logical_op": "Index Seek",
+            "table": "[#BatchRecs]",
+            "index": "[IX_latest]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 1,
+            "actual_rows_read": 1,
+            "actual_logical_reads": 3,
+            "actual_executions": 1
+          },
+          {
+            "physical_op": "Clustered Index Seek",
+            "logical_op": "Clustered Index Seek",
+            "table": "[#BatchRecs]",
+            "index": "[PK__#BatchRe__65C1E63E20DD6740]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 10,
+            "actual_rows_read": 10,
+            "actual_logical_reads": 5,
+            "actual_executions": 1
+          },
+          {
+            "physical_op": "Clustered Index Seek",
+            "logical_op": "Clustered Index Seek",
+            "table": "[Movies]",
+            "index": "[PK__Movies__83CDF749850B2A78]",
+            "scan_direction": "FORWARD",
+            "ordered": true,
+            "actual_rows": 10,
+            "actual_rows_read": 10,
+            "actual_logical_reads": 20,
+            "actual_executions": 10
+          }
+        ],
+        "all_physical_ops": [
+          "Nested Loops",
+          "Nested Loops",
+          "Stream Aggregate",
+          "Top",
+          "Index Seek",
+          "Clustered Index Seek",
+          "Clustered Index Seek"
+        ],
+        "build_us": 16529732,
+        "insert_1_batch_us": 822947,
+        "insert_rows": 47150
+      }
+    ]
+  },
+  "overall_status": "PASS"
+}

@@ -94,7 +94,7 @@ class ReadOnlyTests(unittest.TestCase):
         text=output.getvalue()
         self.assertIn('只读模式',text)
         self.assertIn('四结构计时',text)
-        self.assertIn('四模型评估',text)
+        self.assertIn('五模型评估',text)
         self.assertNotIn('已重置评分',text)
         self.assertNotIn('已修改内存副本',text)
         return text
@@ -112,6 +112,15 @@ class ReadOnlyTests(unittest.TestCase):
         with patch.object(sys,'argv',['console.py','--sql','--results-only']), \
                 contextlib.redirect_stderr(io.StringIO()),self.assertRaises(SystemExit):
             console.main()
+
+    def test_console_parameters_follow_selected_split(self):
+        for ds,L in [('ua',150),('ub',300)]:
+            text = self.run_menu('--results-only','--profile','selected','--dataset',ds,
+                                 '--method','ItemCF-IUF')
+            self.assertIn(f'当前 ItemCF-IUF L={L}',text)
+            self.assertIn(f'交互参数取自 {ds}',text)
+            self.assertIn(f'{ds}  *ItemCF-IUF',text)
+            self.assertNotIn(('ua' if ds=='ub' else 'ub')+'  *ItemCF-IUF',text)
 
     def test_prepared_csv_requires_the_original_pair(self):
         with tempfile.TemporaryDirectory() as tmp,patch.object(console,'DATA',Path(tmp)/'data'):
@@ -137,6 +146,17 @@ class BatchTests(unittest.TestCase):
             self.assertEqual(prepare.result_source(source,baseline=True),batch/'baseline')
         self.assertEqual(prepare.result_source(batch/'stage2'),batch/'stage2')
 
+    def test_missing_current_never_chooses_historical(self):
+        with tempfile.TemporaryDirectory() as tmp,patch.object(prepare,'FIVE_BATCH',Path(tmp)):
+            for present in (False,True):
+                if present:
+                    (Path(tmp)/'stage2').mkdir()
+                    (Path(tmp)/'stage2/run.json').write_text('{}')
+                with self.assertRaisesRegex(FileNotFoundError,'五模型批次不完整'):
+                    prepare.model_source()
+                self.assertEqual(prepare.model_source(prepare.DEFAULT_BATCH),prepare.DEFAULT_BATCH/'stage2')
+                self.assertEqual(prepare.model_source(baseline=True),prepare.DEFAULT_BATCH/'baseline')
+
     def test_both_console_menus_use_one_source(self):
         for options,part,timing,metrics in [
                 ([], 'stage2','四结构计时','fixed10  当前 ItemCF L=10'),
@@ -150,7 +170,8 @@ class BatchTests(unittest.TestCase):
                 text = output.getvalue()
                 self.assertIn(timing,text)
                 self.assertIn(metrics,text)
-                self.assertEqual(text.count(str(prepare.DEFAULT_BATCH/part)),3)
+                batch = prepare.FIVE_BATCH if part=='stage2' else prepare.DEFAULT_BATCH
+                self.assertEqual(text.count(str(batch/part)),3)
                 self.assertNotIn(str(prepare.DEFAULT_BATCH/('baseline' if part=='stage2' else 'stage2')),text)
 
     def test_stage3_uses_same_source(self):
@@ -158,8 +179,8 @@ class BatchTests(unittest.TestCase):
                 patch('interaction.benchmark',return_value={'ok':True}) as bench:
             out = Path(tmp)/'result'
             stage3.run(out,tasks=['console'])
-            self.assertEqual(bench.call_args.kwargs['source'],prepare.result_source())
-            self.assertEqual(json.loads((out/'run.json').read_bytes())['source'],str(prepare.result_source()))
+            self.assertEqual(bench.call_args.kwargs['source'],prepare.model_source())
+            self.assertEqual(json.loads((out/'run.json').read_bytes())['source'],str(prepare.model_source()))
 
 
 if __name__=='__main__':

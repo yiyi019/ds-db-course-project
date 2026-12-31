@@ -1,0 +1,378 @@
+{
+  "base_movie": {
+    "expected": [
+      [
+        582,
+        2536,
+        4.357388316151202
+      ]
+    ],
+    "plan": [
+      [
+        3,
+        0,
+        146,
+        "SEARCH r USING PRIMARY KEY (ANY(u) AND m=?)"
+      ]
+    ]
+  },
+  "index_movie": {
+    "expected": [
+      [
+        582,
+        2536,
+        4.357388316151202
+      ]
+    ],
+    "plan": [
+      [
+        3,
+        0,
+        106,
+        "SEARCH r USING COVERING INDEX IX_movie (m=?)"
+      ]
+    ]
+  },
+  "base_early": {
+    "expected": [
+      [
+        1,
+        1,
+        357
+      ],
+      [
+        1,
+        2,
+        423
+      ],
+      [
+        1,
+        3,
+        318
+      ],
+      [
+        1,
+        4,
+        483
+      ],
+      [
+        1,
+        5,
+        474
+      ],
+      [
+        1,
+        6,
+        265
+      ],
+      [
+        1,
+        7,
+        285
+      ],
+      [
+        1,
+        8,
+        475
+      ],
+      [
+        1,
+        9,
+        654
+      ],
+      [
+        1,
+        10,
+        462
+      ]
+    ],
+    "plan": [
+      [
+        3,
+        0,
+        55,
+        "SEARCH r USING PRIMARY KEY (batch=? AND method=? AND u=?)"
+      ],
+      [
+        6,
+        0,
+        0,
+        "SCALAR SUBQUERY 1"
+      ],
+      [
+        11,
+        6,
+        93,
+        "SEARCH r USING COVERING INDEX sqlite_autoindex_r_2 (ANY(batch) AND method=? AND u=?)"
+      ]
+    ]
+  },
+  "base_recent": {
+    "expected": [
+      [
+        10,
+        1,
+        50
+      ],
+      [
+        10,
+        2,
+        181
+      ],
+      [
+        10,
+        3,
+        117
+      ],
+      [
+        10,
+        4,
+        121
+      ],
+      [
+        10,
+        5,
+        124
+      ],
+      [
+        10,
+        6,
+        137
+      ],
+      [
+        10,
+        7,
+        9
+      ],
+      [
+        10,
+        8,
+        98
+      ],
+      [
+        10,
+        9,
+        64
+      ],
+      [
+        10,
+        10,
+        12
+      ]
+    ],
+    "plan": [
+      [
+        3,
+        0,
+        55,
+        "SEARCH r USING PRIMARY KEY (batch=? AND method=? AND u=?)"
+      ],
+      [
+        6,
+        0,
+        0,
+        "SCALAR SUBQUERY 1"
+      ],
+      [
+        11,
+        6,
+        93,
+        "SEARCH r USING COVERING INDEX sqlite_autoindex_r_2 (ANY(batch) AND method=? AND u=?)"
+      ]
+    ]
+  },
+  "base_absent": {
+    "expected": [],
+    "plan": [
+      [
+        3,
+        0,
+        55,
+        "SEARCH r USING PRIMARY KEY (batch=? AND method=? AND u=?)"
+      ],
+      [
+        6,
+        0,
+        0,
+        "SCALAR SUBQUERY 1"
+      ],
+      [
+        11,
+        6,
+        93,
+        "SEARCH r USING COVERING INDEX sqlite_autoindex_r_2 (ANY(batch) AND method=? AND u=?)"
+      ]
+    ]
+  },
+  "index_early": {
+    "expected": [
+      [
+        1,
+        1,
+        357
+      ],
+      [
+        1,
+        2,
+        423
+      ],
+      [
+        1,
+        3,
+        318
+      ],
+      [
+        1,
+        4,
+        483
+      ],
+      [
+        1,
+        5,
+        474
+      ],
+      [
+        1,
+        6,
+        265
+      ],
+      [
+        1,
+        7,
+        285
+      ],
+      [
+        1,
+        8,
+        475
+      ],
+      [
+        1,
+        9,
+        654
+      ],
+      [
+        1,
+        10,
+        462
+      ]
+    ],
+    "plan": [
+      [
+        3,
+        0,
+        55,
+        "SEARCH r USING PRIMARY KEY (batch=? AND method=? AND u=?)"
+      ],
+      [
+        6,
+        0,
+        0,
+        "SCALAR SUBQUERY 1"
+      ],
+      [
+        11,
+        6,
+        81,
+        "SEARCH r USING COVERING INDEX IX_latest (method=? AND u=?)"
+      ]
+    ]
+  },
+  "index_recent": {
+    "expected": [
+      [
+        10,
+        1,
+        50
+      ],
+      [
+        10,
+        2,
+        181
+      ],
+      [
+        10,
+        3,
+        117
+      ],
+      [
+        10,
+        4,
+        121
+      ],
+      [
+        10,
+        5,
+        124
+      ],
+      [
+        10,
+        6,
+        137
+      ],
+      [
+        10,
+        7,
+        9
+      ],
+      [
+        10,
+        8,
+        98
+      ],
+      [
+        10,
+        9,
+        64
+      ],
+      [
+        10,
+        10,
+        12
+      ]
+    ],
+    "plan": [
+      [
+        3,
+        0,
+        55,
+        "SEARCH r USING PRIMARY KEY (batch=? AND method=? AND u=?)"
+      ],
+      [
+        6,
+        0,
+        0,
+        "SCALAR SUBQUERY 1"
+      ],
+      [
+        11,
+        6,
+        81,
+        "SEARCH r USING COVERING INDEX IX_latest (method=? AND u=?)"
+      ]
+    ]
+  },
+  "index_absent": {
+    "expected": [],
+    "plan": [
+      [
+        3,
+        0,
+        55,
+        "SEARCH r USING PRIMARY KEY (batch=? AND method=? AND u=?)"
+      ],
+      [
+        6,
+        0,
+        0,
+        "SCALAR SUBQUERY 1"
+      ],
+      [
+        11,
+        6,
+        81,
+        "SEARCH r USING COVERING INDEX IX_latest (method=? AND u=?)"
+      ]
+    ]
+  }
+}

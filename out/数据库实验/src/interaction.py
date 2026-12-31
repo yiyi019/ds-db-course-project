@@ -6,7 +6,9 @@ from statistics import median
 from time import perf_counter_ns
 
 from console import RatingSession, neighbors
-from model import Recommender, METHODS, ITEM, POPULAR, DEFAULT_WEIGHTS
+from prepare import model_source
+from stage2 import split_plan
+from model import Recommender, METHODS, EASE, ITEM, POPULAR, DEFAULT_WEIGHTS
 
 USERS = (1,42,943)
 STEPS = (None,(1,1,4),(1,1,2),(1,1,3),(1,2,5),'reset')
@@ -40,6 +42,9 @@ def validate(original, L, source):
     session = RatingSession(original)
     methods = [(ITEM,L)]
     methods += [(m,neighbors(m,'selected',source) if m!=POPULAR else 0) for m in METHODS]
+    params = split_plan(json.loads((model_source(source)/'selection.json').read_bytes()),'ua')['profiles']['selected']
+    if EASE in params:
+        methods.append((EASE,params[EASE]))
     checks = 0
     for step in STEPS:
         apply(scores,session,original,step)
@@ -48,7 +53,7 @@ def validate(original, L, source):
                 raise ValueError(f'用户 {u} 的历史记录不一致')
         ref = Recommender((u,m,r) for (u,m),r in scores.items())
         for method,L in methods:
-            full,_ = ref.recommend(method,L,weights=session.weights)
+            full,_ = ref.recommend_at(method,L,weights=session.weights)
             for u in range(1,944):
                 compare(session.recommend(u,method,L),full[u-1],(step,method,L,u))
                 checks += 1
@@ -58,7 +63,7 @@ def validate(original, L, source):
 def benchmark(folder, rounds=5, *, source=None):
     with (folder/'ratings.csv').open(encoding='utf8') as f:
         original = {(int(r['user_id']),int(r['movie_id'])):int(r['rating']) for r in csv.DictReader(f)}
-    L = (json.loads((source/'selection.json').read_bytes())['original_itemcf']
+    L = (split_plan(json.loads((source/'selection.json').read_bytes()),'ua')['original_itemcf']
          if source else neighbors(ITEM,'baseline'))
     checks = validate(original,L,source)
     timings = {name:[] for name in ('history','warm_top10','edit_and_reset')}

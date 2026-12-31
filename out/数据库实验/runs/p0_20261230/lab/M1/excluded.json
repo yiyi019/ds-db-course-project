@@ -1,0 +1,578 @@
+[
+  {
+    "dataset": "ua",
+    "user": 2,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 32,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 35,
+    "movie": 680,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 58,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 69,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 79,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 89,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 139,
+    "movie": 303,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 150,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 230,
+    "movie": 680,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 269,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 300,
+    "movie": 876,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 329,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 341,
+    "movie": 876,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 367,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 413,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 453,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 457,
+    "movie": 500,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 467,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 582,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 592,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 613,
+    "movie": 303,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 620,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 641,
+    "movie": 865,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 648,
+    "movie": 304,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 701,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 717,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 743,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 783,
+    "movie": 876,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 819,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 889,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 894,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 894,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 931,
+    "movie": 303,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 934,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ua",
+    "user": 937,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 2,
+    "movie": 303,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 3,
+    "movie": 348,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 33,
+    "movie": 348,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 50,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 113,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 139,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 150,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 204,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 221,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 243,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 300,
+    "movie": 881,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 323,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 329,
+    "movie": 303,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 347,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 354,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 354,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 439,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 473,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 532,
+    "movie": 348,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 582,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 641,
+    "movie": 305,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 662,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 701,
+    "movie": 303,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 743,
+    "movie": 303,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 783,
+    "movie": 881,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 819,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 860,
+    "movie": 305,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "ub",
+    "user": 942,
+    "movie": 304,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 28,
+    "movie": 573,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 35,
+    "movie": 680,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 92,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 113,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 139,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 139,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 204,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 221,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 269,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 287,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 341,
+    "movie": 881,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 344,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 359,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 433,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 457,
+    "movie": 500,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 557,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 613,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 635,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 643,
+    "movie": 268,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 697,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 701,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 717,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 743,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 783,
+    "movie": 881,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 802,
+    "movie": 670,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 834,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 880,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "personal",
+    "user": 928,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "global",
+    "user": 344,
+    "movie": 246,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "global",
+    "user": 344,
+    "movie": 297,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "global",
+    "user": 532,
+    "movie": 304,
+    "reason": "already_rated_alias"
+  },
+  {
+    "dataset": "global",
+    "user": 286,
+    "movie": 348,
+    "reason": "already_rated_alias"
+  }
+]

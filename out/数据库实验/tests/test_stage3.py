@@ -16,7 +16,7 @@ import console
 import db
 import db_schema
 from model import Recommender, METHODS, POPULAR, ITEM, WEIGHTED, WEIGHT_LABELS
-from prepare import result_source
+from prepare import model_source
 import stage3
 
 
@@ -346,9 +346,19 @@ class FullImportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, contextlib.closing(db.offline()) as con:
             work = Path(tmp)
             archive = stage3.prepare(work,offline=True)
-            source = result_source(os.environ.get('T1_STAGE2_DIR'))
+            source = model_source(os.environ.get('T1_STAGE2_DIR'))
             report,rows = stage3.verify_runs(con,work/'data',archive,source)
-            self.assertEqual((report['batches'],report['model_results'],report['readback_rows']),(8,32,301760))
+            five = 'EASE' in json.loads((source/'run.json').read_bytes())['models']
+            independent = 'datasets' in json.loads((source/'selection.json').read_bytes())
+            for ds,n in [('ua',18114),('ub',18114 if independent else 0)]:
+                count = con.execute("SELECT COUNT(*) FROM RatingSplits WHERE part='V' AND split_id=?",(ds,))
+                self.assertEqual(count.fetchone()[0],n)
+            expected = (8,40,377200) if five else (8,32,301760)
+            self.assertEqual((report['batches'],report['model_results'],report['readback_rows']),expected)
+            if five:
+                self.assertEqual(report['scores_recomputed'],188600)
+                self.assertEqual([r['lambda'] for r in rows if r['method']=='EASE'],[300]*8)
+                self.assertTrue(all(not r['lambda'] for r in rows if r['method']!='EASE'))
             self.assertEqual(report['forbidden_seen'],0)
             self.assertEqual(report['entity_filter_checked'],bool(json.loads((source/'clean.json').read_bytes()).get('postprocess')))
             self.assertTrue(report['latest_itemcf_checked'])

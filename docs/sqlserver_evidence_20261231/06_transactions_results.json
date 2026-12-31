@@ -1,0 +1,439 @@
+{
+  "tag": "T1Tx_20261231",
+  "database": "T1_MovieLab_FiveModel",
+  "blocks": {
+    "block_0": {
+      "session_a": {
+        "session_id": 60,
+        "db_name": "T1_MovieLab_FiveModel",
+        "is_read_committed_snapshot_on": 0,
+        "tempdb_rcsi": 0
+      },
+      "session_b": {
+        "session_id": 72,
+        "db_name": "T1_MovieLab_FiveModel",
+        "is_read_committed_snapshot_on": 0,
+        "tempdb_rcsi": 0
+      }
+    },
+    "block_1": {
+      "tx": 0,
+      "s_rows": 2,
+      "b_rows": 1,
+      "m_rows": 1,
+      "d_rows": 2
+    },
+    "block_2": {
+      "session_a": {
+        "session_id": 60,
+        "ts": "2026-12-31T11:05:30.0483841",
+        "r": 3
+      },
+      "session_b": {
+        "session_id": 72,
+        "ts": "2026-12-31T11:05:30.0489973",
+        "r": 3
+      }
+    },
+    "block_3": {
+      "affected": 1,
+      "r": 4
+    },
+    "block_4": {
+      "overwritten": 1,
+      "after_b_write_r": 5,
+      "after_reset_r": 3
+    },
+    "block_5": {
+      "repeat_block2": {
+        "session_a": {
+          "session_id": 60,
+          "ts": "2026-12-31T11:05:30.0546233",
+          "r": 3
+        },
+        "session_b": {
+          "session_id": 72,
+          "ts": "2026-12-31T11:05:30.0551362",
+          "r": 3
+        }
+      },
+      "repeat_block3_a": {
+        "affected": 1,
+        "r": 4
+      },
+      "conditional_update_b": {
+        "rowcount_affected": 0,
+        "preserved_r": 4
+      }
+    },
+    "blocks_6_8": [
+      {
+        "pass": 1,
+        "action": "ROLLBACK",
+        "block6_a": {
+          "tx": 1,
+          "uncommitted_r": 5
+        },
+        "block7_b_during": {
+          "lock_timeout_1222": true,
+          "err": 1222,
+          "us": 1019075,
+          "tx": null,
+          "session_id": 72,
+          "s_row": null,
+          "d_rows": null
+        },
+        "during_behavior": "lock_timeout_1222",
+        "block8_a": {
+          "tx": 0,
+          "post_r": 3
+        },
+        "block7_b_after": {
+          "lock_timeout_1222": false,
+          "err": null,
+          "us": 0,
+          "tx": 0,
+          "session_id": 72,
+          "s_row": {
+            "r": 3,
+            "votes": 1
+          },
+          "d_rows": [
+            {
+              "b": 1,
+              "pos": 1,
+              "m": 10
+            },
+            {
+              "b": 1,
+              "pos": 2,
+              "m": 20
+            }
+          ]
+        }
+      },
+      {
+        "pass": 2,
+        "action": "COMMIT",
+        "block6_a": {
+          "tx": 1,
+          "uncommitted_r": 5
+        },
+        "block7_b_during": {
+          "lock_timeout_1222": true,
+          "err": 1222,
+          "us": 1002735,
+          "tx": null,
+          "session_id": 72,
+          "s_row": null,
+          "d_rows": null
+        },
+        "during_behavior": "lock_timeout_1222",
+        "block8_a": {
+          "tx": 0,
+          "post_r": 5
+        },
+        "block7_b_after": {
+          "lock_timeout_1222": false,
+          "err": null,
+          "us": 1004,
+          "tx": 0,
+          "session_id": 72,
+          "s_row": {
+            "r": 5,
+            "votes": 2
+          },
+          "d_rows": [
+            {
+              "b": 1,
+              "pos": 1,
+              "m": 10
+            },
+            {
+              "b": 1,
+              "pos": 2,
+              "m": 20
+            }
+          ]
+        }
+      }
+    ],
+    "blocks_9_10": [
+      {
+        "stop_after_inserts": 1,
+        "block9_a_tx": 1,
+        "block7_b_during": {
+          "lock_timeout_1222": true,
+          "err": 1222,
+          "us": 1012359,
+          "tx": null,
+          "session_id": 72,
+          "s_row": {
+            "r": 5,
+            "votes": 2
+          },
+          "d_rows": null
+        },
+        "during_behavior": "lock_timeout_1222",
+        "block10_a": {
+          "caught_err": 2627,
+          "tx": 0,
+          "b2_rows": 0,
+          "m2_rows": 0,
+          "d2_rows": 0
+        },
+        "block7_b_after_rollback": {
+          "lock_timeout_1222": false,
+          "err": null,
+          "us": 1007,
+          "tx": 0,
+          "session_id": 72,
+          "s_row": {
+            "r": 5,
+            "votes": 2
+          },
+          "d_rows": [
+            {
+              "b": 1,
+              "pos": 1,
+              "m": 10
+            },
+            {
+              "b": 1,
+              "pos": 2,
+              "m": 20
+            }
+          ]
+        }
+      },
+      {
+        "stop_after_inserts": 2,
+        "block9_a_tx": 1,
+        "block7_b_during": {
+          "lock_timeout_1222": true,
+          "err": 1222,
+          "us": 1009107,
+          "tx": null,
+          "session_id": 72,
+          "s_row": {
+            "r": 5,
+            "votes": 2
+          },
+          "d_rows": null
+        },
+        "during_behavior": "lock_timeout_1222",
+        "block10_a": {
+          "caught_err": 2627,
+          "tx": 0,
+          "b2_rows": 0,
+          "m2_rows": 0,
+          "d2_rows": 0
+        },
+        "block7_b_after_rollback": {
+          "lock_timeout_1222": false,
+          "err": null,
+          "us": 5613,
+          "tx": 0,
+          "session_id": 72,
+          "s_row": {
+            "r": 5,
+            "votes": 2
+          },
+          "d_rows": [
+            {
+              "b": 1,
+              "pos": 1,
+              "m": 10
+            },
+            {
+              "b": 1,
+              "pos": 2,
+              "m": 20
+            }
+          ]
+        }
+      },
+      {
+        "stop_after_inserts": 3,
+        "block9_a_tx": 1,
+        "block7_b_during": {
+          "lock_timeout_1222": true,
+          "err": 1222,
+          "us": 1013435,
+          "tx": null,
+          "session_id": 72,
+          "s_row": {
+            "r": 5,
+            "votes": 2
+          },
+          "d_rows": null
+        },
+        "during_behavior": "lock_timeout_1222",
+        "block10_a": {
+          "caught_err": 2627,
+          "tx": 0,
+          "b2_rows": 0,
+          "m2_rows": 0,
+          "d2_rows": 0
+        },
+        "block7_b_after_rollback": {
+          "lock_timeout_1222": false,
+          "err": null,
+          "us": 0,
+          "tx": 0,
+          "session_id": 72,
+          "s_row": {
+            "r": 5,
+            "votes": 2
+          },
+          "d_rows": [
+            {
+              "b": 1,
+              "pos": 1,
+              "m": 10
+            },
+            {
+              "b": 1,
+              "pos": 2,
+              "m": 20
+            }
+          ]
+        }
+      }
+    ],
+    "block_11": {
+      "a_before_commit_tx": 1,
+      "block7_b_during_uncommitted": {
+        "lock_timeout_1222": true,
+        "err": 1222,
+        "us": 1004884,
+        "tx": null,
+        "session_id": 72,
+        "s_row": {
+          "r": 5,
+          "votes": 2
+        },
+        "d_rows": null
+      },
+      "during_behavior": "lock_timeout_1222",
+      "a_after_commit_tx": 0,
+      "block7_b_after_commit": {
+        "lock_timeout_1222": false,
+        "err": null,
+        "us": 0,
+        "tx": 0,
+        "session_id": 72,
+        "s_row": {
+          "r": 5,
+          "votes": 2
+        },
+        "d_rows": [
+          {
+            "b": 2,
+            "pos": 1,
+            "m": 20
+          },
+          {
+            "b": 2,
+            "pos": 2,
+            "m": 10
+          }
+        ]
+      }
+    },
+    "block_12": {
+      "session_a_select": [
+        {
+          "b": 2,
+          "pos": 1,
+          "m": 20
+        },
+        {
+          "b": 2,
+          "pos": 2,
+          "m": 10
+        }
+      ],
+      "session_a_tx": 1,
+      "session_b_select": [
+        {
+          "b": 2,
+          "pos": 1,
+          "m": 20
+        },
+        {
+          "b": 2,
+          "pos": 2,
+          "m": 10
+        }
+      ],
+      "session_b_tx": 1,
+      "session_a_block7": {
+        "lock_timeout_1222": false,
+        "err": null,
+        "us": 0,
+        "tx": 1,
+        "session_id": 60,
+        "s_row": {
+          "r": 5,
+          "votes": 2
+        },
+        "d_rows": [
+          {
+            "b": 2,
+            "pos": 1,
+            "m": 20
+          },
+          {
+            "b": 2,
+            "pos": 2,
+            "m": 10
+          }
+        ]
+      },
+      "session_b_block7": {
+        "lock_timeout_1222": false,
+        "err": null,
+        "us": 578,
+        "tx": 1,
+        "session_id": 72,
+        "s_row": {
+          "r": 5,
+          "votes": 2
+        },
+        "d_rows": [
+          {
+            "b": 2,
+            "pos": 1,
+            "m": 20
+          },
+          {
+            "b": 2,
+            "pos": 2,
+            "m": 10
+          }
+        ]
+      }
+    },
+    "block_13": {
+      "session_a": {
+        "remaining": 0
+      },
+      "session_b": {
+        "remaining": 0
+      }
+    }
+  },
+  "checks": {
+    "blind_overwrite_reproduced": true,
+    "conditional_update_conflict_detected": true,
+    "no_dirty_read_blocks_6_8": true,
+    "no_partial_batch_visible": true,
+    "pk_2627_rollback_clean_all_3_passes": true,
+    "batch2_atomic_commit_visible": true,
+    "concurrent_reads_no_blocking": true,
+    "final_trancount_zero": true,
+    "global_temp_tables_cleaned": true
+  },
+  "status": "PASS"
+}

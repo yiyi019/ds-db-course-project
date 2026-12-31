@@ -1,0 +1,22 @@
+{
+  "engine": "SQL Server",
+  "entity_filter_checked": true,
+  "schema_version": 3,
+  "rounds": 2,
+  "batches": 8,
+  "model_results": 40,
+  "readback_rows": 377200,
+  "forbidden_seen": 0,
+  "constraints": {
+    "duplicate": "23000",
+    "range": "23000",
+    "foreign_key": "23000",
+    "age": "23000",
+    "gender": "23000",
+    "timestamp": "23000",
+    "update_and_rollback": true
+  },
+  "scores_recomputed": 188600,
+  "latest_itemcf_checked": true,
+  "index_benchmark_run": false
+}

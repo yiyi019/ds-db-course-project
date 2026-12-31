@@ -1,0 +1,15 @@
+[Block 0] A spid=60 (db=T1_MovieLab_FiveModel, rcsi=0, tempdb_rcsi=0); B spid=72 (db=T1_MovieLab_FiveModel, rcsi=0, tempdb_rcsi=0)
+[Block 1] A created global temp tables ##T1Tx_20261231_* and seeded initial rows: {'tx': 0, 's_rows': 2, 'b_rows': 1, 'm_rows': 1, 'd_rows': 2}
+[Block 2] A read r=3, B read r=3
+[Block 3] A updated u=1 -> r=4 (affected=1)
+[Block 4] B blind overwrite confirmed: {'overwritten': 1, 'after_b_write_r': 5, 'after_reset_r': 3}
+[Block 5] Conditional update conflict detected: rowcount=0, preserved_r=4
+[Blocks 6-8 Pass 1 (ROLLBACK)] during=lock_timeout_1222 (err=1222, us=1019075); after: r=3, votes=1, us=0
+[Blocks 6-8 Pass 2 (COMMIT)] during=lock_timeout_1222 (err=1222, us=1002735); after: r=5, votes=2, us=1004
+[Blocks 9-10 stop_after=1] during=lock_timeout_1222 (err=1222, us=1012359); A injected PK err=2627, rollback tx=0, residual_b2=0; B after rollback sees d_rows=[{'b': 1, 'pos': 1, 'm': 10}, {'b': 1, 'pos': 2, 'm': 20}] (us=1007)
+[Blocks 9-10 stop_after=2] during=lock_timeout_1222 (err=1222, us=1009107); A injected PK err=2627, rollback tx=0, residual_b2=0; B after rollback sees d_rows=[{'b': 1, 'pos': 1, 'm': 10}, {'b': 1, 'pos': 2, 'm': 20}] (us=5613)
+[Blocks 9-10 stop_after=3] during=lock_timeout_1222 (err=1222, us=1013435); A injected PK err=2627, rollback tx=0, residual_b2=0; B after rollback sees d_rows=[{'b': 1, 'pos': 1, 'm': 10}, {'b': 1, 'pos': 2, 'm': 20}] (us=0)
+[Block 11] during_uncommitted=lock_timeout_1222 (err=1222, us=1004884); after COMMIT B sees d_rows=[{'b': 2, 'pos': 1, 'm': 20}, {'b': 2, 'pos': 2, 'm': 10}] (us=0)
+[Block 12] Concurrent tx reads on b=2 succeeded: A tx=1 us=0, B tx=1 us=578
+[Block 13] Both committed cleanly: A remaining=0, B remaining=0
+[Cleanup] Verified global temp tables ##T1Tx_20261231_* automatically released.

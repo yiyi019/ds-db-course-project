@@ -89,7 +89,7 @@ def main():
     mode.add_argument('--console', choices=('array','hash','sorted','indexed'),
                       help='在临时数据副本上运行 C11 的 get、filter、set、top 命令')
     mode.add_argument('--structures', action='store_true', help='只运行 C11 四结构实验及热门榜校验')
-    mode.add_argument('--stage2', action='store_true', help='单独运行四结构、四模型与 ub 复核')
+    mode.add_argument('--stage2', action='store_true', help='单独运行四结构、五模型与 ub 复核（复用旧方案时保持四模型）')
     mode.add_argument('--stage3', action='store_true', help='复核第二阶段批次和交互，默认使用内存 SQLite')
     parser.add_argument('--sql', action='store_true', help='基线或第三阶段使用 SQL Server')
     parser.add_argument('--output', type=Path, help='新输出目录，省略时在 runs 下创建独立批次')

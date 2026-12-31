@@ -12,7 +12,7 @@ from statistics import mean
 
 import db_schema
 from prepare import ROOT, SHA, MOVIE_ALIASES, save
-from model import evaluate, POPULAR, ITEM
+from model import evaluate, POPULAR, ITEM, EASE, parameters
 
 SERVER = os.environ.get('T1_SERVER', r'.\SQLEXPRESS')
 NAME = os.environ.get('T1_DB', 'T1_MovieLab')
@@ -370,9 +370,9 @@ def write_recommendations(con, lists, run, *, params, split='ua', profile='basel
                     raise ValueError(f'{split} {profile} {method} 与原指标不一致')
             version = versions[method] if versions is not None else 1
             L = params[method]
-            if not isinstance(L,int) or L<0 or (L==0)!=(method==POPULAR):
-                raise ValueError(f'{method} 的邻居参数非法')
-            models[method] = (version,json.dumps({'L':L}),*stats)
+            if type(L) is not int or L<0 or (L==0)!=(method==POPULAR):
+                raise ValueError('EASE 的正则参数非法' if method==EASE else f'{method} 的邻居参数非法')
+            models[method] = (version,json.dumps(parameters(method,L)),*stats)
         batch(c,'ModelResults',[(run,m,*v) for m,v in models.items()])
         batch(c,'Recommendations',[(run,*key,*value) for key,value in expected.items()])
         count = readback(con,run,header,models,expected)

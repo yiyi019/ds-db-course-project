@@ -1,0 +1,19 @@
+{
+  "sha256": "50d2a982c66986937beb9ffb3aa76efe955bf3d5c6b761f4e3a7cd717c6a3229",
+  "users": 943,
+  "movies": 1682,
+  "raw": 100000,
+  "clean": 100000,
+  "entities": 1664,
+  "postprocess": "exact-metadata-v1",
+  "duplicate_title_groups": 18,
+  "duplicate_title_movies": 36,
+  "unknown_title_ids": [
+    267
+  ],
+  "missing_release": 1,
+  "train": 72456,
+  "validation": 18114,
+  "test": 9430,
+  "seed": 42
+}

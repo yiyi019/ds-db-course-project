@@ -1,0 +1,9 @@
+{
+  "matched_reference_slots": {
+    "ua": 47150,
+    "ub": 47150
+  },
+  "paired_cases": 7520,
+  "contribution_tolerance": 1e-09,
+  "seen_entity_violations": 0
+}

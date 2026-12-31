@@ -14,20 +14,20 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from integrity import verify_batch
-from model import POPULAR, ITEM, IUF, WEIGHTED, METHODS
-from prepare import result_source
+from model import POPULAR, ITEM, IUF, WEIGHTED, EASE, FORMAL_METHODS
+from prepare import model_source
 from stage2 import BANDS
 
 SAMPLES = 2000
 SEED = 42
-PAIRS = ((IUF, POPULAR), (WEIGHTED, POPULAR), (ITEM, POPULAR), (IUF, ITEM))
+PAIRS = ((IUF, POPULAR), (WEIGHTED, POPULAR), (ITEM, POPULAR), (IUF, ITEM), (EASE, IUF))
 PROFILES = ('fixed10', 'selected')
 OUTPUT = ROOT / 'web' / 'paired.js'
 
 
 def index_users(rows, dataset):
     """按方案、模型和用户编号索引，保留零正例用户供配对检查。"""
-    tables = {(p, m): {} for p in PROFILES for m in METHODS}
+    tables = {(p, m): {} for p in PROFILES for m in FORMAL_METHODS}
     for row in rows:
         key = row['profile'], row['method']
         uid = int(row['user_id'])
@@ -76,7 +76,7 @@ def compare(left, right):
 
 
 def snapshot():
-    source = result_source()
+    source = model_source()
     verify_batch(source, required=True)
     groups = {}
     for dataset in ('ua', 'ub'):

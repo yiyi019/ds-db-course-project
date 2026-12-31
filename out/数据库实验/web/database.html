@@ -70,21 +70,22 @@ footer{margin:20px 0 42px;overflow-wrap:anywhere}
   <div class="line"><h2><span>01</span>批次回读</h2>
     <div class="controls"><a id="report">database.json</a><a id="csv">batches.csv</a></div>
   </div>
-  <p>每轮写入两套划分与两种参数方案的四种组合。第二轮重复写入，检验新旧批次能否独立读取。</p>
+  <p>ua 和 ub 各自选参。每轮写入两套划分与两种参数方案的四种组合。第二轮重复写入，检验新旧批次能否独立读取。</p>
   <div class="controls" id="filters">
+    <label>数据库<select id="engine"><option value="windows">SQL Server · 12 月 31 日</option><option value="local">SQLite · 12 月 29 日</option></select></label>
     <label>数据划分<select id="split"><option>ua</option><option>ub</option></select></label>
-    <label>近邻数<select id="profile"><option value="fixed10">固定 10</option><option value="selected">验证集选参</option></select></label>
+    <label>方案<select id="profile"><option value="fixed10">固定 L = 10</option><option value="selected">验证集选参</option></select></label>
     <label>写入轮次<select id="round"><option value="0">第一轮</option><option value="1">第二轮</option></select></label>
   </div>
   <div class="detail" id="auditNote" aria-live="polite"></div>
   <div class="scroll" tabindex="0" role="region" aria-label="批次结果，窄屏可左右滚动">
-    <table><thead><tr><th>模型</th><th>近邻数</th><th>推荐条数</th><th>实际命中</th><th>记录命中</th><th>训练交集</th><th>热门补位</th><th>召回率</th></tr></thead>
+    <table><thead><tr><th>模型</th><th>模型参数</th><th>推荐条数</th><th>实际命中</th><th>记录命中</th><th>训练交集</th><th>热门补位</th><th>召回率</th></tr></thead>
     <tbody id="batchRows"></tbody></table>
   </div>
   <p>每个模型为 943 位用户各保存 10 条推荐。绿色条表示实际命中数相对本批最高值的比例。命中指推荐电影在该用户测试集中获 4 或 5 分。召回率按有正例的用户取平均。</p>
   <button id="explain">查看命中与训练交集的统计 SQL ↓</button>
   <details><summary>哪些无效写入被拒绝了？</summary>
-    <p>下表展示 SQLite 返回的约束错误。对合法修改，实验还在回滚后检查了评分是否恢复。</p>
+    <p>下表展示所选引擎返回的约束错误。SQL Server 用 SQLSTATE 23000 表示违反完整性约束。对合法修改，实验还在回滚后检查了评分是否恢复。</p>
     <div class="scroll"><table><thead><tr><th>检验内容</th><th>引擎返回或检查结果</th></tr></thead>
       <tbody id="constraints"></tbody></table></div>
     <p id="readback"></p>
@@ -92,9 +93,9 @@ footer{margin:20px 0 42px;overflow-wrap:anywhere}
 </section>
 <section id="browser" hidden>
   <h2><span>02</span>SQL Server 脚本导读</h2>
-  <p>以下是项目中的 T-SQL 原文。上面的 SQLite 核验使用兼容表结构，运行查询时去掉 SET NOCOUNT 并将 TOP 改为 LIMIT。此批次没有测量 SQL Server 的索引收益。</p>
+  <p>以下是项目中的 T-SQL 原文。SQLite 核验采用兼容表结构，去掉 SET NOCOUNT 并将 TOP 改为 LIMIT。<a id="winResults" href="lab/index.html#db">查看 SQL Server 索引读写、执行计划和事务实测 →</a></p>
   <div class="controls" id="groups">
-    <button data-group="queries">查询 · 8</button><button data-group="ddl">建表 · 9</button><button data-group="indexes">索引实验 · 2</button>
+    <button data-group="queries">查询 · 8</button><button data-group="ddl">建表 · 9</button><button data-group="indexes">索引实验 · 3</button><button data-group="scenarios">事务与热门榜 · 2</button>
   </div>
   <div class="browser">
     <div id="choices"></div>
@@ -123,7 +124,8 @@ function node(tag,text){
 }
 const labels={
   queries:['评分时间线','单部电影均分','带片名的历史','评分次数前十','高分且样本充足','最新 ItemCF 榜单','跨批次追踪','命中与训练交集'],
-  indexes:['单片均分','最新榜单']
+  indexes:['单片均分','最新榜单','索引读写成本'],
+  scenarios:['双会话并发','条件热门榜']
 };
 const hints={
   queries:[
@@ -146,48 +148,63 @@ const hints={
   ],
   indexes:[
     '在独立 SQL Server 实验库中临时移除并重建 IX_movie，比较逻辑读与建索引成本，随后回滚事务。',
-    '用本会话临时表构造 1、10、100 批数据。候选 IX_latest 按方法、用户和批次降序排列。比较读写及建索引代价前，还需核对结果一致性。'
+    '用本会话临时表构造 1、10、100 批数据。候选 IX_latest 按方法、用户和批次降序排列。比较读写及建索引代价前，还需核对结果一致性。',
+    '使用最新 ua 固定方案构造临时表。第 0 轮预热，再交替测 10 轮，写入计时包含 tempdb 提交。'
+  ],
+  scenarios:[
+    '在两个独立会话中按编号分块执行，使用同一临时表标记。检查覆盖冲突、故障回滚和成功提交后的可见性。',
+    '先在同一会话运行 F1 的 film_map.sql。真机实测覆盖用例 2，比较加索引前后的前十名。'
   ]
 };
 function init(data){
-  const {db,rows,batch}=data;
   labels.ddl=data.ddl.map(sql=>sql.match(/dbo\.(\w+)/)[1]);
-  $('snapshot').textContent=batch+'   /   '+db.engine+'  ·  离线记录，页面不连接数据库或执行 SQL。';
-  $('report').href='../runs/'+batch+'/stage3/database.json';
-  $('csv').href='../runs/'+batch+'/stage3/batches.csv';
-  for(const [label,n] of [['实验批次',db.batches],['模型结果',db.model_results],['回读推荐明细',db.readback_rows],['训练交集',db.forbidden_seen]]){
-    const div=node('div','');
-    div.append(node('strong',fmt(n)),node('small',label));
-    $('facts').append(div);
-  }
-  const checks={duplicate:'重复评分',range:'评分越界',foreign_key:'外键缺失',age:'年龄越界',gender:'无效性别代码',timestamp:'无效时间戳',update_and_rollback:'更新后回滚'};
-  for(const [key,message] of Object.entries(db.constraints)){
-    const tr=node('tr','');
-    tr.append(node('td',checks[key]),node('td',message===true?'已恢复原值':String(message)));
-    $('constraints').append(tr);
-  }
-  $('readback').textContent='两轮写入共回读 '+fmt(db.readback_rows)+' 条推荐。写入前按四种组合复算了 '+fmt(db.scores_recomputed)+' 个推荐分数。';
+  // 本地服务仅公开 web 目录与少数固定资源。通过快照提供 Windows 记录下载。
+  const downloads=data.windows.downloads.map(body=>URL.createObjectURL(new Blob([body])));
   function render(){
+    const windows=$('engine').value==='windows';
+    const {db,rows,batch}=windows?data.windows:data;
+    $('snapshot').textContent=batch+'   /   '+db.engine+'  ·  离线记录，页面不连接数据库或执行 SQL。';
+    ['report','csv'].forEach((key,i)=>{
+      const link=$(key),name=i?'batches.csv':'database.json';
+      link.removeAttribute('download');
+      if(windows && location.protocol!=='file:'){
+        link.href=downloads[i];link.download=name;
+      }else link.href=(windows?'../../../docs/'+batch+'/stage3_5m/':'../runs/'+batch+'/stage3/')+name;
+    });
+    $('facts').replaceChildren();
+    $('constraints').replaceChildren();
+    for(const [label,n] of [['实验批次',db.batches],['模型结果',db.model_results],['回读推荐明细',db.readback_rows],['训练交集',db.forbidden_seen]]){
+      const div=node('div','');
+      div.append(node('strong',fmt(n)),node('small',label));
+      $('facts').append(div);
+    }
+    const checks={duplicate:'重复评分',range:'评分越界',foreign_key:'外键缺失',age:'年龄越界',gender:'无效性别代码',timestamp:'无效时间戳',update_and_rollback:'更新后回滚'};
+    for(const [key,message] of Object.entries(db.constraints)){
+      const tr=node('tr','');
+      tr.append(node('td',checks[key]),node('td',message===true?'已恢复原值':String(message)));
+      $('constraints').append(tr);
+    }
+    $('readback').textContent='两轮写入共回读 '+fmt(db.readback_rows)+' 条推荐。写入前按四种组合复算了 '+fmt(db.scores_recomputed)+' 个推荐分数。';
     const match=rows.filter(r=>r.split_id===$('split').value && r.profile===$('profile').value);
     const id=[...new Set(match.map(r=>r.run_id))].sort()[$('round').value];
     const group=match.filter(r=>r.run_id===id);
     const max=Math.max(1,...group.map(r=>+r.actual_hits));
     const ok=group.every(r=>r.hits===r.actual_hits && +r.forbidden_seen===0);
     $('auditNote').replaceChildren(node('strong','批次 '+id+' · '+group[0].valid_users+' 位有效用户'),
-      node('p',ok?'四个模型的实际命中数均与记录一致，未推荐训练集中已经评过的电影。':'本批存在差异，请核对原始 CSV。'));
+      node('p',ok?group.length+' 个模型的实际命中数均与记录一致，未推荐训练集中已经评过的电影。':'本批存在差异，请核对原始 CSV。'));
     $('batchRows').replaceChildren();
     for(const r of group){
       const tr=node('tr','');
       const hit=node('td',fmt(r.actual_hits));
       hit.className='hit';
       hit.style.setProperty('--w',(100*r.actual_hits/max)+'%');
-      tr.append(node('td',r.method),node('td',+r.L?r.L:'—'),node('td',fmt(r.recommendations)),hit,
+      tr.append(node('td',r.method),node('td',r.lambda?'λ='+r.lambda:+r.L?'L='+r.L:'—'),node('td',fmt(r.recommendations)),hit,
         node('td',fmt(r.hits)),node('td',r.forbidden_seen),node('td',r.fallback_slots),node('td',(+r.recall*100).toFixed(2)+'%'));
       $('batchRows').append(tr);
     }
   }
   function show(group,index=0){
-    const file=group==='queries'?'02_queries.sql':group==='ddl'?'01_schema.sql':['03_index.sql','04_latest_index.sql'][index];
+    const file=group==='queries'?'02_queries.sql':group==='ddl'?'01_schema.sql':(group==='indexes'?['03_index.sql','04_latest_index.sql','05_index_rw.sql']:['06_transactions.sql','07_filtered_topk.sql'])[index];
     $('source').href='../sql/'+file;
     $('source').textContent=file;
     $('code').textContent=data[group][index];

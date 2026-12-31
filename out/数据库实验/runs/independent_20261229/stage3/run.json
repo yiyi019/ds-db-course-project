@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "tasks": {
+    "database": {
+      "status": "PASS"
+    },
+    "console": {
+      "status": "PASS"
+    },
+    "browser": {
+      "status": "PASS"
+    }
+  },
+  "python": "3.14.6",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "dataset_sha256": "50d2a982c66986937beb9ffb3aa76efe955bf3d5c6b761f4e3a7cd717c6a3229",
+  "sqlite": "3.53.3",
+  "source": "../stage2",
+  "inputs": {
+    "clean.json": "694e44ee9e37651a4b380720393510288ee104c1754a266f81b8e9408cf1cc35",
+    "selection.json": "9d1d16f388e32266f5d9d33b3d7eab24dd8c9f5a5b88e945c18fb1667ed51aa7",
+    "validation.csv": "8507bea1ee80ecac6b3230771a8918e528f4004f1be1b213460e95629e7f3dc6",
+    "metrics.csv": "ff85af1aa0562c06ed178157689a9b76fe767622c78161e9fe30427fbe57152f",
+    "ua_recommendations.csv": "517069855d788683a313b59cccf2cd2a975e47f49556dea1e5f6e18968947b72",
+    "ub_recommendations.csv": "19c17f18837712176c3e4d4006a9a8961e78667e566543071c1a6a7460f3eb80",
+    "bench.csv": "37940a527f56bcdc938e66c784e27eb0877ca6c7a0d263598d73b5e4376cdb52",
+    "bench_summary.csv": "a7e3e5a4e10a6947076e3a44d77e2decfb1e8e1b2afa04030e63097f104b73ef",
+    "hash_stats.csv": "832d1d1b80de4e2948e0f6f3f4050d71a88a620dee1ea94f5dfa1cea7774aa38",
+    "ua_users.csv": "748a33160a858d0a85f90a2b1c108e4ad1c4ff5dd52ee769a6387bffc3409a8d",
+    "ub_users.csv": "42c40f5d34378172e03011d72f1ad0ad5cee722d52ddb0dee0567d835c8024de",
+    "groups.csv": "961a4d50a98a70abf0c2f5acaf03bdf529d303961445f7a9467a3c197569770d",
+    "counterexamples.json": "9e20fd8c9e2ddb8907f323a612db4f130014a7115f8b9d2fa01f4841c0661c65",
+    "data/c_top.csv": "4bdb0031cf0972b15372bb4f14526ce7645304c185fdf217f4e266260466f8f7",
+    "run.json": "f4c0daac68477499c706151e3155a65af8a6893d8ee46ab75ece446495b2c573"
+  }
+}

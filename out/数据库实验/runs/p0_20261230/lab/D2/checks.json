@@ -1,0 +1,8 @@
+{
+  "conflict": "PASS",
+  "atomicity": "PASS",
+  "saved": "PASS",
+  "readers": "PASS",
+  "foreign_keys": "PASS",
+  "sqlserver": "BLOCKED: separate Windows test"
+}

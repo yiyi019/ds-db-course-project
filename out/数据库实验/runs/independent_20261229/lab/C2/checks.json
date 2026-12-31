@@ -1,0 +1,5 @@
+{
+  "oracle": "qsort: all IDs and votes",
+  "edge_cases": "PASS",
+  "compared": 5040
+}

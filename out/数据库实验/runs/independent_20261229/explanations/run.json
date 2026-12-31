@@ -1,0 +1,30 @@
+{
+  "status": "PASS",
+  "mode": "full",
+  "params": {
+    "Popular": 0,
+    "ItemCF": 10,
+    "ItemCF-IUF": 10,
+    "IUF-Weighted": 10,
+    "EASE": 300
+  },
+  "k": 10,
+  "rbo_p": 0.9,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "data": "50d2a982c66986937beb9ffb3aa76efe955bf3d5c6b761f4e3a7cd717c6a3229",
+  "control": "one uniformly sampled other nonzero history weight, seed 42 + zero-based user",
+  "intervention": "remove one contribution, freeze fit, weights and exclusions; rank 0 means outside top K",
+  "stability": "refit after deleting 5% / 10% of training rows, freeze original seen entities",
+  "python": "3.14.6",
+  "numpy": "2.4.4",
+  "sources": {
+    "experiments/explanations.py": "fecd54519db32dad2f577a771aa646d1428b98aa5a6306782937578877230393",
+    "experiments/labcore.py": "34ad83e051120ef59b4e4fd19c6f8740ac731d4fde5407bb5e7c5d18db9c37a2",
+    "src/model.py": "6977328a2c8e8b4e85006bfa3fa7bd8204be4fb9e3d0f8de1f72e9d4ef4060b0",
+    "src/prepare.py": "fb28c468898eaa4acaf509e83a4d02c65a4ff33886388211538eb860e9fb4d12"
+  }
+}

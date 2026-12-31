@@ -1,0 +1,136 @@
+{
+  "task": "Q",
+  "mode": "full",
+  "status": "PASS",
+  "git": "2a35dda1384453f54b883bad74f3465f5a68138d",
+  "sources": {
+    "experiments/acceptance/browser.py": "e9b8bc5993f67198142d14d2611a0ff315e9fda2a7f479b6d73eb9e4c7be6573",
+    "experiments/acceptance/run.py": "b329b70bd831b23f10e7d5fe03b24eb86710d4f2e5ebcb2d10d05d96a58a37d2",
+    "experiments/labcore.py": "459fc8dae006ca434a82a352c41be551cd5075671825ab2c728bc7c27f68ab9a",
+    "src/benchmarks.py": "3c0816a34a130414ec1a7a627dd91de689df46277d28479287f00495e868b0d1",
+    "src/charts.py": "11f6b6fbe5c1ab395eb17db9535c489d42a8cbbcf1043f5f355f8c6fac72497b",
+    "src/console.py": "49b3487bcab71af66627ae7ad2992d209652037d169c8f0f3e6117a8471cbf9d",
+    "src/db.py": "40ec4d987083c5a07517d8b23f96c68f07bb385476c9c377e9b387c0e8e58d5a",
+    "src/db_schema.py": "f3d053d620e5316448e50fa87d6c6d8b8b76a4b0f0f6e4a27c736c1edcab2460",
+    "src/integrity.py": "736187315ab226b4e103de67eca467d5a610874b89dd83e7dcc6e5ce9c087e95",
+    "src/interaction.py": "d733ec9ea7b1c64d0278e4b4bbbf5813ca42fce19b37e74722696f1792f08a38",
+    "src/local_app.py": "7681c65aa008334404cbadcd99e2002a3cc05b43aafe917c94e23ea20da9f6c8",
+    "src/local_ratings.py": "2a1ee60880948baf4974fbe3979823789943c7957232c128c4e681989aa81003",
+    "src/model.py": "6977328a2c8e8b4e85006bfa3fa7bd8204be4fb9e3d0f8de1f72e9d4ef4060b0",
+    "src/prepare.py": "fb28c468898eaa4acaf509e83a4d02c65a4ff33886388211538eb860e9fb4d12",
+    "src/run.py": "0e45d1eeb66f69dc36e24df79d52e6bb3e180bf9d7bce467e1399692e84eb86d",
+    "src/stage2.py": "ac8fa613247fe49e4d83feb839749bf7fc6167ebbba7ccbc370d18c028e39398",
+    "src/stage3.py": "86f91c09f3484f1ab19d9739bec9f3cdee4a6dd398bda46fd9306f69401b886d"
+  },
+  "dataset": "50d2a982c66986937beb9ffb3aa76efe955bf3d5c6b761f4e3a7cd717c6a3229",
+  "params": {
+    "scope": "local",
+    "full_includes_browser": true,
+    "tests": {
+      "browser.cjs": "ef95c06dab30431097b0effbf1f743d5f1d8b39d977bb25eaf972fc93b6472ec",
+      "compare_performance.py": "5d476ddec84471315fc9d230db763fe34277eed7c4cf9e5d1dfdb44fbfc89ab0",
+      "ease.cjs": "95e36da661ac4b6a8ea5f26ba9401f4bed3469929274e3ec4aef6c676c867184",
+      "interaction.cjs": "a4647c9b0e89931c26e9ed09fe5cad9fcad52ec49c30716685cdc0dd5d51e07e",
+      "lab.cjs": "3a3826d0575a5c79f8b667b0970158f1edf83ac4f1df9b5872a7babef282d1cc",
+      "lab_support.py": "f280dcb919f5b93df89156b992e66aaf8327500155116b4e327673331fbc8c4d",
+      "p1.cjs": "293b999ca58484ca89a1e3f0d1538471ad5b24d5520b40e18c47533c8abf787b",
+      "studio.cjs": "466baa536ee5b91c8b93e41e6f4efae259112f763b05660076aa721ebec833a7",
+      "test_acceptance.py": "335b820683e4bd452ca2528cd4a469f57dab20020f4ca223cb764bb996f21cb9",
+      "test_alternatives.py": "3117483b652058f49195420c479eb8f11cbdba94502af10d8dbcf4c37ebb4666",
+      "test_c11.py": "da660b8398f49f90fde3f5b2de956ed1e5acf050e88ab5a0793756d9ab1ed8de",
+      "test_db_index.py": "6f468c18da308a20d1dab1d854529af90f0fd971389310b1d9f8af7016befe40",
+      "test_db_tx.py": "58bdb4f3704fb1e65956d62ba4b2f20f578c4f3e12a899c0ac16abfa5bb1850d",
+      "test_delivery.py": "6680967742c4c78bb94ac7ed3532a8eb37da016a56722a75340d2f9140c87513",
+      "test_dynamic_c.py": "b8d14da64ec67baf34068c8586b13d46f2706e7d6092277e732c3588c2ef497b",
+      "test_ease.py": "b4b6e4b2df3ac90dd2bb2bc22684518bc2e280b6ee35b8397beca32661506b15",
+      "test_evaluation.py": "d1213bb8dbce9dcb3281e15c2e918d68a538602763a4aebe10d4b81c92e3aa30",
+      "test_filtered_topk.py": "e1e1c7551740c4e9429d112e5a7cc889249bb32eea95c6756e1b3a85d3f43b15",
+      "test_guides.py": "8f3ff149a22f8f800e1fa355efded3db44a02e990f63923ad34c7a548d3b7124",
+      "test_integrity.py": "f3a20ee11fc549f207ecf8dd8c9d87a37620f45579618b642142b168d97d5ab7",
+      "test_lab.py": "6a845044f6a1bd040a4dfc323b55c0975870e67c396f456f76cf93c459e240a3",
+      "test_p1.py": "4d32a905aeb5a86733f8d06c87e240753beae75ab688fd40224c9a6bfab5c23c",
+      "test_paired.py": "55c1bda9101f944d83752bb24183d7f728013f63b9309b387d3c0924a4f55762",
+      "test_performance.py": "809fcd645da0a441c803238d547a9bfd397a99f2d9dadbf57bd9ee17cd289e21",
+      "test_review.py": "d8643f357709779e388d15eb213eb464d0d0e6f2f133532fa204c364443306f2",
+      "test_sources.py": "2b7693b2e240f3941328898d2941fd4410fecf4c3dac772e9b13def6d836dc9c",
+      "test_stage1.py": "de1f5d13bccee38ba290f946c0a6e1a28261a7a7dc2c88718183ca4aafd2a58f",
+      "test_stage2.py": "6cf0f7c133d425e2f7fdf8c7d9d0dab48b489261cca864513805161560ab56a7",
+      "test_stage3.py": "916ebbc208f838b0fd5637bfbebc935db59b3653060411876d0e0e870ab81fc1",
+      "test_studio.py": "e83d72e88ea2abc50b653915ffd125a18b9bae63c3a89b156b24bfbcdaec36c0",
+      "test_sync.py": "3f3f0ea14773c2e5ef2ff63533904021dfdb11e4d6139e464287a2cac0e33f56",
+      "test_topk_c.py": "3dcb12848f38d62fa1db436b43cb38cb648eaea6a9d89c494d953f14db419d0a",
+      "test_windows.py": "af40aa61dae99fe8d7f3dedd954227888316535bb915a29cc3e279a6530186a4"
+    }
+  },
+  "python": "3.14.6",
+  "machine": "arm64",
+  "system": "Darwin",
+  "sqlite": "3.53.3",
+  "inputs": {
+    "M1": {
+      "name": "M1",
+      "path": "runs/p0_20261230/lab/M1",
+      "sha": "65533530263211c85ee19ad73ec99fd67ce962690fa3e9bb442effbcff405398"
+    },
+    "M2": {
+      "name": "M2",
+      "path": "runs/p0_20261230/lab/M2",
+      "sha": "4e5e03a31b194613a7bd8cb0808285a1da4c384e3d7a71682734b973d9d6230b"
+    },
+    "C1": {
+      "name": "C1",
+      "path": "runs/p0_20261230/lab/C1",
+      "sha": "d90a975dae3075aa093c40eabe861a236508683a07637ac9f2c6251cfd4c4322"
+    },
+    "C2": {
+      "name": "C2",
+      "path": "runs/p0_20261230/lab/C2",
+      "sha": "88a53a276ed05cb585a707a49f5cb858858bfa5621ee19ba0050acb570ba289b"
+    },
+    "F1": {
+      "name": "F1",
+      "path": "runs/p0_20261230/lab/F1",
+      "sha": "26399e7495f18e54ad94ca476fc39a3f162bee61eb893f457b9d4f74727b0212"
+    },
+    "D1": {
+      "name": "D1",
+      "path": "runs/p0_20261230/lab/D1",
+      "sha": "7ea551208b56c3ab570f486a3b37b9d4a0fa6a217981d548c986f05016ad8c0c"
+    },
+    "D2": {
+      "name": "D2",
+      "path": "runs/p0_20261230/lab/D2",
+      "sha": "4ee9fd06d7e589f1d1363d6c31b1f7290dab13079fad98b29552b0f9a65ae0d9"
+    },
+    "W": {
+      "name": "W",
+      "path": "runs/sql_20261231/lab/W",
+      "sha": "c7411999d3741974f7f4c127ea6817160080ccbad7326ecdfa7fa6b134147a2b"
+    }
+  },
+  "elapsed_s": 6.647200499981409,
+  "argv": [
+    "python3",
+    "-B",
+    "experiments/acceptance/run.py",
+    "--mode",
+    "full",
+    "--input",
+    "runs/p0_20261230/lab/M1",
+    "--input",
+    "runs/p0_20261230/lab/M2",
+    "--input",
+    "runs/p0_20261230/lab/C1",
+    "--input",
+    "runs/p0_20261230/lab/C2",
+    "--input",
+    "runs/p0_20261230/lab/F1",
+    "--input",
+    "runs/p0_20261230/lab/D1",
+    "--input",
+    "runs/p0_20261230/lab/D2",
+    "--input",
+    "runs/sql_20261231/lab/W"
+  ],
+  "command": "python3 -B experiments/acceptance/run.py --mode full --input runs/p0_20261230/lab/M1 --input runs/p0_20261230/lab/M2 --input runs/p0_20261230/lab/C1 --input runs/p0_20261230/lab/C2 --input runs/p0_20261230/lab/F1 --input runs/p0_20261230/lab/D1 --input runs/p0_20261230/lab/D2 --input runs/sql_20261231/lab/W"
+}

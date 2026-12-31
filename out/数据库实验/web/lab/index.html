@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' data:">
+<title>映单 · 推荐实验室</title>
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg viewBox="0 0 40 40" width="35" height="35" aria-hidden="true"><rect x="1" y="3" width="38" height="34" rx="9" fill="#f5bb64"/><path fill="#122e30" d="M7 10h5v4H7zm0 8h5v4H7zm0 8h5v4H7zm10-15 15 9-15 9z"/></svg>映单<span>推荐实验室</span></div>
+<nav aria-label="切换实验"><button data-id="filter">条件热门榜</button><button data-id="store">数据结构</button><button data-id="db">数据库</button><button data-id="rec">推荐模型</button></nav>
+<span class="status">本地离线</span></div></header>
+<main class="wrap">
+<article id="error" role="alert">实验数据未加载。请检查上一级目录中的 lab_snapshot.js，重新打开页面。</article>
+<div id="app" hidden>
+<section id="filter">
+<div class="intro"><small>01 &nbsp; / &nbsp; 条件热门榜</small><h1>哪些电影能进入前 K 名？</h1><p>按高分票数降序排列，同票时编号小的在前。评过任意分数的电影及同片别名都会被排除。</p></div>
+<div class="grid side">
+<article>
+<div class="line"><h2>筛选条件</h2><button id="clear" class="link">清空筛选</button></div>
+<label>数据来源<select id="source"><option value="f">MovieLens 100K · 全量</option><option value="fixture">8 部电影 · 手算样例</option></select></label>
+<div class="pair"><label>用户<select id="user"></select></label><label>返回数量 K<select id="K"></select></label></div>
+<label>最早上映年<input id="year" type="number" placeholder="不限年份" min="0" max="3000" step="1"></label>
+<label>最低评分人数<input id="minimum" type="number" min="0" max="100000" placeholder="不限人数" step="1"></label>
+<details open><summary>题材 · 满足任一项</summary><div id="genres"></div></details>
+<label>操作场景<select id="edit"></select></label>
+<p>人数统计全部评分，票数只计 4、5 分。未设年份限制时保留日期缺失的影片。</p>
+</article>
+<div><article class="banner"><div class="line"><small>候选筛选过程</small><span class="tag">浏览器即时计算</span></div><div id="funnel"></div></article>
+<article><div class="line"><h2>高分票榜单</h2><span id="scanned" class="muted"></span></div>
+<div id="ranking" aria-live="polite"></div>
+<p id="filterNote"></p></article></div>
+</div></section>
+<section id="store" hidden>
+<div class="intro"><small>02 &nbsp; / &nbsp; 数据结构</small><h1>一次请求要访问多少条记录？</h1><p>逐步回放 C11 手算样例。动画速度仅用于讲解，实际耗时见下方基准表。</p></div>
+<div class="grid">
+<article><div class="line"><h2>同一请求，四种存储</h2><span class="tag" id="position"></span></div>
+<div class="controls"><button id="play" class="main">播放</button><button id="next">下一步</button><button id="reset">重置</button></div>
+<div id="trace"></div></article>
+<article><div class="line"><h2>小根堆如何留住前三名</h2><span id="heapN" class="tag"></span></div>
+<div class="controls"><button id="hn" class="main">放入下一个</button><button id="hr">重置</button></div>
+<div id="heap"></div><p>这是独立候选序列，编号均代表不同电影。堆顶是当前入选电影中最弱的一部，票数相同则编号较大的先出局。</p></article>
+</div>
+<article><div class="line"><h2>动态读写 · 中位耗时</h2><select id="bench" aria-label="数据集与负载"></select></div><div id="perf"></div>
+<p>真实数据与模拟压力分开列示。总耗时含操作期间的索引维护，不含初次构建。空间为结构申请字节的峰值，不含进程及外部工作区。</p></article>
+<article><div class="line"><h2>选择算法 · 用户 1 的真实候选</h2><select id="algoK" aria-label="选择算法的 K"></select></div><div id="selectors"></div><p>整条请求为 Python 准备、复制与 C 选择各阶段之和，不含跨进程传输。</p></article>
+</section>
+<section id="db" hidden>
+<div class="intro"><small>03 &nbsp; / &nbsp; 数据库</small><h1>索引能省下多少读取成本？</h1><p>页面只读离线实测记录。两个引擎的场景、单位和事务边界各自独立。</p></div>
+<article id="winDb">
+<div class="line"><h2>SQL Server · Windows 实测</h2><span class="tag" id="sqlDate"></span></div>
+<p id="sqlEngine"></p>
+<div class="grid">
+<div><h3>查询的逻辑读</h3><div id="sqlReads"></div></div>
+<div><h3>写入的时间成本</h3><div id="sqlWrites"></div></div>
+</div>
+<p id="sqlScope"></p>
+<details><summary>最新榜单的 6 份实际执行计划</summary><div id="sqlPlans"></div></details>
+<details><summary>双会话冲突、回滚与提交</summary><p id="sqlTx"></p></details>
+<details><summary>条件热门榜的逐位对照</summary><div id="sqlF1"></div></details>
+<details><summary id="historyTitle"></summary><div id="archive"></div></details>
+</article>
+<article><div class="line"><h2>SQLite · 本机文件库</h2><span id="sqlite" class="tag"></span></div><div id="localDB"></div></article>
+<article><div class="line"><h2>两个会话的执行顺序</h2><select id="tx" aria-label="事务场景"></select></div><p>SQLite WAL 教学库，第一轮。即时评分和高分票数随提交变化，已经保存的推荐批次保持原值。</p><div id="events"></div></article></section>
+<section id="rec" hidden>
+<div class="intro"><small>04 &nbsp; / &nbsp; 推荐模型</small><h1>新用户的第一条推荐从哪里来？</h1><p>访客独立打分，近邻模型取前 10 个近邻。EASE 使用全部学习系数。临时打分不改变训练集、首页评分或下方离线指标。</p></div>
+<article><div class="line"><h2>临时用户</h2><div class="controls"><select id="guest" aria-label="临时用户"><option>访客 A</option><option>访客 B</option></select><button id="undo">撤销</button><button id="erase">清空</button></div></div>
+<div class="rate"><select id="film" aria-label="选择电影"></select><div class="controls" id="stars"></div></div>
+<div id="history" aria-live="polite"></div></article>
+<article id="guestEase"><div class="line"><h2>EASE <span class="tag" id="easeParam">访客推荐</span></h2><button class="main" id="returnEase" hidden>用首页用户试试 EASE</button></div>
+<div id="easePicks" aria-live="polite"><p>从演示首页打开实验室并导入 ml-100k.zip 后，可为访客计算 EASE 榜单。下方四份榜单使用离线快照。</p></div></article>
+<div id="suggest" class="grid"></div>
+<article id="labMetrics"><div class="line"><h2>离线评估 · 五个正式模型与一个对照模型</h2><span class="tag" id="profileTag"></span></div>
+<div class="controls"><select id="split" aria-label="数据划分"></select>
+<select id="profile" aria-label="评估方案"><option value="fixed10">固定 L = 10</option><option value="selected">验证集选参</option></select>
+<select id="metricK" aria-label="评估 K"></select><select id="truth" aria-label="命中规则"></select></div>
+<div id="metrics"></div><p>只对有可评高分的用户取准确性均值，覆盖率包含所有服务用户。<span id="labParams"></span>BPR-MF 仅作独立对照，显示三个种子的均值。</p></article>
+</section>
+<details id="provenance"><summary>查看这份页面使用的实验批次</summary><div id="sources"></div></details>
+</div></main>
+<footer class="wrap">映单 &nbsp; / &nbsp; MovieLens 100K &nbsp; · &nbsp; 独立实验页</footer>
+<script src="../lab_snapshot.js"></script><script src="lab.js"></script>
+</body></html>

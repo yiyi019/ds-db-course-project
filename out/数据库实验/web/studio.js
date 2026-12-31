@@ -35,6 +35,7 @@ function showSpot(index) {
     (spot < personal ? method + '   /   个性化推荐' : '高分热度   /   热门补位');
   el('spotTitle').textContent = m ? titles[m] : '已评完全部影片';
   el('spotTitle').title = el('spotTitle').textContent;
+  if (m && catalog[m]?.zh) el('spotTag').append('   /   '+catalog[m].zh);
   el('spotReason').textContent = !m ? '切换用户，查看另一份片单。' :
     spot < personal ? '主要来自你对《' + titles[why[m]] + '》的 ' + rows.get(user).get(why[m]) + ' 分评价' :
     '共有 ' + votes[m] + ' 人给出 4 分或 5 分';
@@ -48,6 +49,11 @@ function explainTerms(m, result) {
   const terms = [];
   const {votes, neighbors, fans} = statsCache;
   for (const [id, weight] of result.pref.weights) {
+    if (result.method === 'EASE') {
+      const coefficient = statsCache.ease(id)[m];
+      if (coefficient) terms.push({id, weight, coefficient, value: weight * coefficient});
+      continue;
+    }
     const key = result.method === 'ItemCF' ? id : -id;
     const edge = neighbors.get(key)?.slice(0, result.L).find(([j]) => j === m);
     if (!edge) continue;
@@ -60,22 +66,40 @@ function explainTerms(m, result) {
   return terms;
 }
 
-function explain(m, popular) {
+function explain(m, popular, browsing=false) {
   if (!m) return;
   const {hot, cf, personal, scores, method, votes, L} = current;
   const index = (popular ? hot : cf).indexOf(m);
+  describeFilm(m);
   const fallback = !popular && index >= personal;
   const info = el('contributions');
   info.replaceChildren();
-  el('filmLabel').textContent = (popular ? '热门榜' : fallback ? '热门补位' : method) +
+  el('filmLabel').textContent = browsing ? '片库 · 编号 '+m : (popular ? '热门榜' : fallback ? '热门补位' : method) +
     ' · 第 ' + (index + 1) + ' 名 · 编号 ' + m;
   el('filmTitle').textContent = titles[m];
-  const aliases = entity.flatMap((id, j) => id === entity[m] && j !== m ? [j] : []);
+  const aliases = filmIds.get(entity[m]).filter(id=>id!==m);
   const ratings = [...rows.values()].map(h => h.get(m)).filter(Boolean);
   el('filmStats').textContent = ratings.length + ' 人评分 · ' + votes[m] + ' 人给出高分' +
     (ratings.length ? ' · 均分 ' + (ratings.reduce((x,y) => x + y, 0) / ratings.length).toFixed(2) : '') +
     (aliases.length ? ' · 同片编号 ' + aliases.join('、') + '，榜单只显示一次' : '');
-  if (popular || fallback) {
+  if (browsing) {
+    const r=rows.get(user).get(m), others=otherRatings(m);
+    info.append(node('h3',r?'我的评分 · '+r+' 分':others.length?'当前编号暂无评分':'当前用户尚未评分'));
+    function locate(id){
+      const open=node('button','定位到评分历史'+(others.length?' #'+id:''));
+      open.onclick=()=>{
+        el('details').close();el('catalogDialog').close();clearFilter();
+        el('search').value=String(id);applyFilter();
+        el('history').querySelector('select')?.focus();
+      };
+      info.append(open);
+    }
+    if(r)locate(m);
+    for(const [id,rating] of others){
+      info.append(node('p','同片编号 #'+id+' 已评分 '+rating+' 分。'));
+      locate(id);
+    }
+  } else if (popular || fallback) {
     info.append(node('h3', votes[m] + ' 次高分'));
     info.append(node('p', (fallback ? '有正贡献的未评影片不足，按热度补齐剩余名额。' : '') +
       '按 4～5 分人数降序排列，同票取编号较小的电影。两份榜单均排除已评影片并按同片去重。'));
@@ -83,16 +107,22 @@ function explain(m, popular) {
     const terms = explainTerms(m, current);
     const iuf = method !== 'ItemCF';
     info.append(node('h3', '推荐得分 ' + scores[m].toFixed(6) + '  ·  ' + terms.length + ' 项贡献'));
-    info.append(node('p', '只有把本片排进前 ' + L + ' 个近邻的历史影片才参与计算。' +
+    if (method === 'EASE') {
+      info.append(node('p', '每项贡献 = 历史权重 × EASE 学习系数。用 4～5 分训练，正则项 λ = ' +
+        easeLambda + '。不截断近邻，也不使用影片自身来预测它。'));
+    } else info.append(node('p', '只有把本片排进前 ' + L + ' 个近邻的历史影片才参与计算。' +
       '每项贡献 = 历史权重 × 相似度。相似度 = ' + (iuf ? '加权共现量' : '共同高分人数') +
       ' ÷ 两片高分人数乘积的平方根。' +
       (iuf ? '每位共同高分用户贡献 1 / ln(1 + 该用户的高分片数)，降低活跃用户的影响。' : '')));
+    info.append(checkInfluence(m,terms));
     const box = node('div', '', 'terms');
     for (const t of terms.sort((a,b) => Math.abs(b.value) - Math.abs(a.value))) {
       const item = node('div', '', 'term');
       item.append(node('strong', titles[t.id] + ' · ' + rows.get(user).get(t.id) + ' 分'));
       item.append(node('span', (t.value > 0 ? '+' : '') + t.value.toFixed(6), t.value > 0 ? 'green' : 'orange'));
-      item.append(node('small', '共同高分 ' + t.co + ' 人 · 相似度 ' +
+      if (method === 'EASE') {
+        item.append(node('small', '学习系数 ' + t.coefficient.toFixed(6) + ' · 权重 ' + t.weight.toFixed(4)));
+      } else item.append(node('small', '共同高分 ' + t.co + ' 人 · 相似度 ' +
         (iuf ? (t.similarity * t.denominator).toFixed(4) : t.co) + ' ÷ √(' +
         votes[t.id] + ' × ' + votes[m] + ') = ' + t.similarity.toFixed(6) +
         ' · 权重 ' + t.weight.toFixed(4)));
@@ -114,6 +144,9 @@ function updateStudio(result, msg, previous) {
     Array.from(el(id).children).forEach((row, k) => {
       const open = node('button', '', 'inspect');
       open.setAttribute('aria-label', '查看《' + titles[ids[k]] + '》' + (popular ? '热度' : '推荐依据'));
+      const info = row.querySelector('div');
+      decorateFilm(info,ids[k]);
+      if (!popular) row.insertBefore(cover(ids[k]),info);
       open.append(...row.children);
       open.append(node('span', '›', 'arrow'));
       open.onclick = () => explain(ids[k], popular);
@@ -191,4 +224,81 @@ function pairedStats(snapshot, key) {
   pair.onchange = draw;
   draw();
   panel.hidden = false;
+}
+
+// file:// 下实验室与首页是两个独立文档，只在已加载的子窗口间传递操作和榜单。
+let guestStats, labReady = false, pendingComparison = null;
+function postLab(message) {
+  if (labReady) el('labFrame').contentWindow.postMessage(message, '*');
+}
+
+function openView(view) {
+  for (const [id,button] of [['main','play'],['results','stats'],['labPanel','labTab']]) {
+    el(id).hidden = id!==view;
+    el(button)?.classList.toggle('on',id===view);
+    el(button)?.setAttribute('aria-pressed',String(id===view));
+  }
+  if (view==='labPanel') {
+    const frame = el('labFrame');
+    if (!frame.hasAttribute('src')) {
+      frame.src = 'web/lab/index.html?embedded=1';
+      setTimeout(() => {
+        if (!labReady) el('labStatus').textContent = '未能载入实验室，请检查 web/lab 中的页面与离线数据。';
+      }, 5000);
+    } else syncLab();
+  } else postLab({type:'pause'});
+  window.scrollTo(0,0);
+}
+
+function syncLab() {
+  if (!labReady) return;
+  postLab({type:'context', full:real, ...pendingComparison, lambda:easeLambda});
+  pendingComparison = null;
+}
+
+function tryModel(method) {
+  el('algorithm').value = method;
+  tab(false);
+  el('algorithm').onchange();
+  el('algorithm').focus({preventScroll:true});
+}
+
+// 实验室访客使用导入时的固定训练集。首页改分后仍与访客的其他模型口径一致。
+function guestRanking(history) {
+  if (!real || !Array.isArray(history) || history.length >= titles.length ||
+      !history.every(pair => Array.isArray(pair) && pair.length===2 && pair.every(Number.isInteger) &&
+        pair[0]>0 && pair[0]<titles.length && pair[1]>=1 && pair[1]<=5)) return;
+  if (!guestStats) {
+    const fans = Array.from({length:titles.length},()=>new Set());
+    for (const [u,m,r] of initial) if (r>=4) fans[m].add(u);
+    guestStats = {fans, votes:Int32Array.from(fans,group=>group.size)};
+  }
+  const ratings = new Map(history.map(([m,r])=>[entity[m],r]));
+  const {cf,scores} = rank(guestStats,'adaptive',ratings);
+  return cf.map(m => [m,scores[m]]);
+}
+
+function setupLab() {
+  if (!el('labTab')) return; // 独立图表导出不依赖实验室文件。
+  el('labTab').onclick = () => openView('labPanel');
+  el('labCompare').onclick = () => {
+    pendingComparison = {split:el('dataset').value, profile:el('profile').value};
+    openView('labPanel');
+  };
+  window.addEventListener('message', event => {
+    if (event.source!==el('labFrame').contentWindow || event.origin!==(location.protocol==='file:'?'null':location.origin)) return;
+    const msg = event.data;
+    if (msg?.type==='ready') {
+      labReady = true;
+      el('labStatus').hidden = true;
+      syncLab();
+    } else if (msg?.type==='resize' && Number.isInteger(msg.height)) {
+      el('labFrame').style.height = Math.min(30000,Math.max(420,msg.height))+'px';
+    } else if (msg?.type==='tryEase') {
+      tryModel('EASE');
+    } else if (msg?.type==='guest' && real && !el('labPanel').hidden) {
+      const items = guestRanking(msg.history);
+      if (items) postLab({type:'picks', items, request:msg.request});
+    }
+  });
 }

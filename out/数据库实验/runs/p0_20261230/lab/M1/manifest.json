@@ -1,0 +1,16 @@
+{
+  "cases.csv": "ddd28fdbaa3a39368c391a27fc3671ed9a3d23e7e975cde1fe67d090c7861a3a",
+  "checks.json": "d65b74f4b879e7b4f645e64d735ee413f6f19813bf4a279c729a5effeb03faac",
+  "choices.csv": "ff6c19d02077d9205591eb8ab9caf32adb8f9c2670d1847ee0e1092f52493432",
+  "excluded.json": "cefa5596b050abab817ff0d023f2ef492f64c964e2355b06acc759ecb9f8346b",
+  "frozen.json": "edf575e9d18d664b5e3d3292f8780ed9fc91cb5fbe5ffec007ec331d49509ec5",
+  "paired.csv": "fa9af858bab199ab723b804e96a6cd40411f8604e361d1a7ca5aab3b5fc2ddd4",
+  "rankings.csv.gz": "93d39fc621e7f971578cdc90276a8e93f7196b45eb237c0c79ddc26e2ae161c5",
+  "raw.csv": "d788e5562116df66eddb3e190cfa9e48813147ecc3cd969ea5fb690b1812abe5",
+  "run.json": "1ab5ca740babfac7e5fd86f5bdd18f7cebc87b0fd3923a4c8425faf123080e4f",
+  "splits.json": "6d5cb9d26bf5af9edbe22affe3802a38000b3f9323a63e2e706700dca57cba12",
+  "summary.csv": "7ab87ee21c35805547f7156246f894937724cba26a82dea3633fe0cd576b42a9",
+  "timings.csv": "a89d4d28524eb1b286d294377579cd8ea70efedc162d58d0e179abcf1ae6fae5",
+  "users.csv.gz": "e87a9e777d8d78b2014d175bfd608bbb3a1b7b63e0f073ae11d6b5335c43cf30",
+  "validation_means.csv": "008e3377d851ee9e2ea1e7375e09dfe9fbb058be3401052944fad035522d3ca3"
+}
