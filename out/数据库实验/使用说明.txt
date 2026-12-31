@@ -1,37 +1,42 @@
-﻿电影评分检索与前 K 推荐    使用说明
+﻿映单 · 电影评分检索与前 K 推荐    使用说明    2026 年 12 月 31 日
 
-一、解压即用
-请先“全部解压”，保留 out/数据库实验 内的完整目录结构，尤其是 web、runs 和 sql。
+一、先用自带样例体验
+
+请先“全部解压”，保留 out/数据库实验 内的完整目录结构，尤其是 web、runs 和 sql。请保留项目根目录的 docs，两套 SQL Server 原始留档及其相对链接都依赖它。
 双击 01_双击演示.html，用新版 Edge 或 Chrome 打开。无需安装 Python、数据库或扩展。
 样例有 72 位用户、36 部自制电影和 904 条评分。正式实验的十万条评分来自 MovieLens。
 默认设置下，选择用户 1，把《夜航》从 5 分降到 2 分，推荐榜新增三部电影。点“查看前后名次变化”看新进、退出、名次升降。“撤销上次改分”只撤销当前用户最近一次改动，“恢复评分”还原所有人的评分，不会重置模型参数。
-点上方左右箭头切换推荐电影，点“查看推荐依据”或直接点榜单片名。详情把历史评分的权重乘以相似度，逐项列出对最终得分的贡献。中心化时可以有负项。推荐分只用于排序。
-热门榜按高分人数排序。个性化榜可切换 ItemCF、ItemCF-IUF 和 IUF-Weighted。IUF 降低给大量影片打高分的用户对共现次数的影响。IUF-Weighted 在自适应且有高分时对 4 分和 5 分分别赋权 1 和 2。其余三种评分策略会覆盖这条规则，因此两个 IUF 模型可能产生相同榜单。
-L 是每部历史影片选取的近邻数，K 是两份榜单的目标长度。未评影片不足时只显示可用影片。网页默认 L=10、K=10，可单独改动。实验表格始终按 K=10 评测。
-可按编号或片名检索、筛出 4 分以上记录、切换用户。“自动”模式下，纯数字按电影编号查找。搜索年份或纯数字片名时，请切换到“片名”。
-“评分策略”默认为自适应加权。有 4、5 分时使用所选模型的高分规则。没有高分时，用每条评分减去个人均分，区分相对喜欢和不喜欢的电影。没有评分、低分全相同或正分候选不足时按热度补位。
-打开“实验结果”，默认查看 ua 测试集、固定 L=10 的四模型指标。切换到“验证集选参”可查看各模型用 ua 验证集选出的近邻数。ub 沿用这组参数。
-“哪些用户受益？”把同一用户在两个模型下的命中数配对比较。绿色表示多命中，灰色为持平，橙色为少命中。最后一列是该组的平均召回率差，单位为百分点。总体区间由有效用户差值重采样得到，同一模型、同一划分下解释。
-“数据库”展示正式批次 SQLite 回读记录。依次选择数据划分、近邻方案、写入轮次，核对四行命中数和训练交集，再点统计 SQL 查看连接条件。可切换建表、查询和索引脚本，页尾有九表关系图。此页只读，不会连库。若要实际执行见第七节。
-“评分权重对照”随 ua、ub 测试集切换，始终固定普通 ItemCF 和 10 个近邻。交互时切换策略和改分都不会改变这张表。
-在“C11 评分检索性能”中切换 1 万、5 万或 10 万条评分，比较独立与混合负载。时间是整组操作的中位数，常驻内存按 MiB 显示。展开图表后可点击放大。
-页末链接打开同批 C11 两结构、两模型基线。演示改分不会改变离线评估。
-实验摘要缺失或内容不完整时，实验结果页会提示检查文件。仍可切回“评分与推荐”使用教学样例或导入原包。
-网页只在内存计算，既不上传数据也不依赖后台。刷新后重置。浏览器禁用脚本时请在允许本地网页的设备上打开。
+先撤销改分，再点击榜单片名或“查看推荐依据”。用默认 ItemCF 看《漫长的夏天》，《夜航》和《暗河》两项贡献相加约为 1.328486。点“试算一次”只去掉一项贡献，不改历史评分。实际改分会同时更新历史和相关统计。
+热门榜按高分人数排序。个性化榜可选 ItemCF、ItemCF-IUF、IUF-Weighted 和 EASE。前三者用近邻数 L，EASE 用正则参数 λ。近邻模型按历史权重乘相似度求和，EASE 按历史权重乘学到的有向系数求和。得分用于排序，可以有负贡献。K 是目标榜长，未评影片不够时按实际数量显示。
+网页默认 L=10、K=10，可单独更改。首页正式评测固定 K=10，实验室另有 K=5 和 K=20。可按编号或片名检索、筛选高分记录或切换用户。“自动”模式下，纯数字按电影编号查找。搜索年份或纯数字片名时，请切换到“片名”。
+“评分策略”默认为自适应加权。有 4、5 分时使用所选模型的高分规则。没有高分时，用每条评分减去个人均分，区分相对喜欢和不喜欢的电影。没有评分、低分全相同或正分候选不足时按热度补位。自适应模式下，IUF-Weighted 给 4 分和 5 分分别赋权 1 和 2。切换为其他权重策略后，两种 IUF 模型可能给出相同榜单。
 
-二、导入真实数据
+到“实验结果”依次核对以下内容。
+  1. 五模型表默认查看 ua 固定近邻方案。切到 ub 和“验证集选参”，ItemCF-IUF 应为 L=300，Recall@10 为 25.32%。点“前往实验室对照”，核对同一划分、方案、K=10、原电影编号。实验室还有 BPR-MF 对照，正式榜单不含它。
+  2. “哪些用户受益？”按同一用户配对比较两个模型。多命中、持平和少命中看命中次数，召回率差看百分点。区间按有效用户重采样得到。
+  3. “数据库”页默认选择 SQL Server。切换到 SQLite，对照相同划分、方案和写入轮次，每组应有五行。核对命中数和已评交集，打开统计 SQL 查看连接条件。点击“查看 SQL Server 索引读写、执行计划和事务实测”，可展开计划、双会话、条件榜和四模型历史。页面不连接数据库。
+  4. 评分权重对照固定普通 ItemCF 和 L=10，随 ua、ub 切换。该表与两模型基线、四模型历史记录来自 12 月 23 日。交互改分不改写以上实测数据。
+  5. C11 计时可切换 1 万、5 万、10 万条评分和独立、混合负载。表中时间是整组操作的中位数。例如“前十”包含 50 次查询。
+
+二、导入真实数据与保留改分
+
 在 https://grouplens.org/datasets/movielens/100k/ 下载 ml-100k.zip。
 点击网页右上角“导入 ml-100k.zip”，选择原始压缩包，不需要解开。
 完整演示应显示 1,682 个电影编号、100,000 条评分。用户 1 有 272 条记录。
 有 18 组电影除编号外全部字段相同，共对应 1,664 部不同影片。训练保留原编号，推荐时排除已评影片的所有编号，同片只取排名最靠前的候选，随后顺延并在需要时按热度补位。命中和覆盖按原编号计算。
+打开“浏览片库 · 中文搜索”。用户 3 搜索 #246，能定位到同片 #268 的 3 分记录。两个编号仍可分别查看，出榜时整组排除。
+实验室访客 A、B 的评分只在本页有效。同一影片按最后一次评分计，可撤销。独立实验室可直接查看四份访客榜单，在首页导入原包再进入实验室可增加访客 EASE 前五名。访客使用冻结的全量训练结果。
+直接双击网页，评分只保存在当前页面。需要刷新后保留改分，请在准备好官方原包和 Python 环境后运行
+  python -B src/local_app.py --port 0 --open
+macOS 也可双击“启动本地评分.command”。服务只监听本机。默认评分库为 .local/ratings.sqlite。另一终端执行 python -B src/console.py --sqlite 可接续操作。其他窗口提交修改后，先“重新读取”再继续。停止本机服务按 Ctrl+C。
+要单独演示，可在服务命令后加 --db demo.sqlite，在控制台使用 --sqlite demo.sqlite。请勿把个人改分库放进提交包。
 网页按全量数据重新计算。独立评测保留测试集，所以结果会不同。
 请遵守 GroupLens 数据使用条件。打包前检查各批次的 data 目录，避免转发本机原始记录或 ml-100k.zip。
 数据说明 https://files.grouplens.org/datasets/movielens/ml-100k/README
 
-三、选择运行方式
+三、选择运行方式和数据批次
 
-以下命令都在“数据库实验”目录执行。示例用 python，macOS 可改用 python3，Windows 也可指定虚拟环境里的 python.exe。
-只演示网页时，完成前两节即可。根目录网页从 web/official.js 读取正式批次摘要，从同批 charts 目录读取图表。新实验另存，根目录网页继续展示正式批次。
+以下命令都在 out/数据库实验 目录执行。示例用 python，macOS 可改用 python3。只查看网页无需安装测试依赖。
 
 只看正式实验时，无需原始评分、编译器或数据库。先按第四节准备 Python 环境，然后运行
   python -B src/console.py --results-only
@@ -41,8 +46,8 @@ L 是每部历史影片选取的近邻数，K 是两份榜单的目标长度。�
   python -B src/console.py
 没有原包和本地评分时，控制台自动进入只读模式。若已有 data/movies.csv 或 data/ratings.csv，程序会优先核对这两个文件。文件不全、评分改动或摘要不匹配都会停止加载。可用 --results-only 只读实验记录。
 
-菜单 7 显示四种结构的耗时，菜单 8 显示四个模型的指标，菜单 9 恢复当前会话的评分，菜单 10 切换评分策略，0 退出。
-默认方案 fixed10 为每部电影保留 10 个近邻。个性化推荐默认使用 ItemCF。改分只影响内存中的榜单，菜单 7、8 仍显示离线实测记录。
+正常交互时，菜单 1～4 查看历史、电影统计、筛选和改分，5、6 看热门与个性化推荐，7、8 读离线计时和评估，9 重置，10 切换权重，11 切换模型，0 退出。普通模式只改内存。SQLite 模式增加 12 撤销，9 和 12 只作用于最近查询的用户。
+默认 fixed10 对近邻模型使用 L=10，交互默认 ItemCF。--profile selected 加载各自选出的参数。--dataset ub 同时指定显示的划分和交互使用的参数。未指定时评估列出两套划分，交互用 ua 参数。EASE 的 λ 在两套方案中均为 300。
 启动时也可指定评分策略。--weights 可选 adaptive（自适应加权，默认）、binary（原始二值）、raw（全评分加权）或 centered（均值中心化）。仅影响当前交互中的个性化推荐。
   python -B src/console.py --weights centered
 查看验证集选参后的 ItemCF-IUF，在评估表中只显示 ub 划分
@@ -50,24 +55,22 @@ L 是每部历史影片选取的近邻数，K 是两份榜单的目标长度。�
 查看两模型基线，或只看混合负载的计时
   python -B src/console.py --profile baseline
   python -B src/console.py --workload mixed
+  python -B src/console.py --method EASE
 
-正式批次为 runs/final_20261223，汇集 12 月 23 日的去重实验和采用同一规则补跑的基线。各目录用途如下。
-  baseline    两种结构、两个模型的基线，含独立网页、图表和 C11 对照榜单
-  stage2      四种结构的独立与混合负载计时，四模型的 ua 与 ub 指标、选参和逐人结果
-  charts      四结构、四模型图表和独立网页
-  rating_weights    四种评分策略的汇总、逐人指标、计时和说明
-  stage3      SQLite 回读、控制台和浏览器测试记录
-aliases.csv 给出同片编号。comparison.csv 和 hit_changes.csv 记录四模型去重前后差异，weight_comparison.csv 记录评分策略对照。verification.json 列出来源及文件摘要。
-控制台、独立绘图和第三阶段默认读取同一批的 stage2。基线模式和独立模型默认读取同一批的 baseline。
-新实验不会自动成为正式批次。--input 可指定成套批次的根目录，也可直接指定单次实验的输出目录。
-菜单 7 默认与菜单 8 同源。只有需要跨批次比较时才单独指定 --timings。核对去重效果可直接查看上面的对照文件，无需旧批次。
+默认读取与复核入口
+  runs/independent_20261229    五模型正式结果。stage2 保存计时和两套独立选参，stage3 保存 SQLite 回读，charts 提供图表，explanations 保存解释对照。
+  runs/p0_20261230/lab    实验室使用 M1、M2、C1、C2、F1、D1、D2 七项实测。D1 每批 47,150 行。
+  runs/p1_20261230/lab    保留 12 月 30 日的旧网页导出与验收。
+  runs/sql_20261231/lab   当前网页的 W 导出和 Q 验收，复用 P0 七项实测并核对 Windows 留档。
+  runs/final_20261223    四模型历史版。baseline 提供两结构、两模型基线。rating_weights 提供独立评分权重对照。aliases.csv、comparison.csv 和 hit_changes.csv 用于复核同片去重。
+菜单 7 和 8 默认同源。仅需要跨批次比较时才另指 --timings。--input 可指定批次根目录或相应实验目录。新实验不会自动替换首页。
 
 四、准备运行环境
 
 使用本地官方 ml-100k.zip，放在 01_双击演示.html 旁边，或保留在项目根目录（数据库实验的上两级）。程序校验文件的 SHA-256。Python 完整交互可用原包或经校验的成套 CSV。独立模型、C11 交互、扩展实验、第三阶段复核和完整自动化测试（含 C11 回归）需要本地原包。基线主程序缺少原包时会尝试联网读取。
 
 Python 基础环境
-建议使用 64 位 Python 3.11～3.14。requirements.txt 包含 NumPy 和 Matplotlib。SQLite 随 Python 使用。以下是新环境的可选配置命令，已有依赖可以直接使用。
+建议使用 64 位 Python 3.12～3.14。requirements.txt 包含 NumPy 和 Matplotlib。SQLite 随 Python 使用。以下是新环境的可选配置命令，已有依赖可以直接使用。
   python -m venv .venv
 Windows PowerShell
   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -83,28 +86,27 @@ src/run.py 根据 src/ratings.c、src/stores.c 和 src/stores.h 构建本机程�
 
 程序默认在 runs 下生成独立目录，结束时打印 PASS 和路径。--output 必须指向尚不存在的目录。下次重跑时更换示例目录名，并同步更新后续 --input。
 直接运行 C11 计时程序也会检查输入，拒绝覆盖已有计时表和 data/c_top.csv。推荐用 src/run.py 创建独立目录。
-新四模型批次的 run.json 记录 14 个文件的摘要，纯结构批次记录 5 个。控制台、绘图、独立模型和数据库复核都会检查相关清单。历史批次按原有清单和配套记录复核。发现文件损坏时，请恢复同一批次的完整副本或另存新实验。
+五模型批次的 run.json 记录 14 个文件的摘要，纯结构批次记录 5 个。文件损坏时请恢复同一批次的完整副本或另存新实验。
 复现基线并核对 943 名用户的 C11 与 Python 热门榜
   python -B src/run.py --output runs/demo_base
   python -B src/model.py --input runs/demo_base --require-reference --output runs/demo_model
 新基线网页是 runs/demo_base/01_双击演示.html，读取同目录的摘要和图表。独立模型只借用 C11 榜单，重新从原包构造训练数据并计算推荐。
 独立模型也接受 --input 指向 data/c_top.csv。没有正式基线时，程序会寻找 runs 下唯一一份带清单和榜单的单次实验。存在多份时须指定输入。--require-reference 在缺少对照榜单时停止。显式输入错误或摘要不符时不会切换到其他批次。
 
-用同一组新结果完成四结构、四模型、绘图、控制台和数据库复核
+用同一组新结果完成四结构、五模型、绘图、控制台和数据库复核
   python -B src/run.py --stage2 --output runs/demo_stage2
   python -B src/charts.py --input runs/demo_stage2 --output runs/demo_charts
   python -B src/console.py --input runs/demo_stage2
   python -B src/run.py --stage3 --input runs/demo_stage2 --task database --output runs/demo_db
---stage2 在 ua 验证集上选参，冻结参数后分别评估 ua、ub。fixed10 和 selected 是两套不同的实验方案。
-要复用正式批次的选参记录并只重算测试结果与结构计时，可运行
-  python -B src/run.py --stage2 --input runs/final_20261223 --output runs/demo_frozen
+--stage2 对 ua 和 ub 分别在各自训练数据内选参，再分别评估。fixed10 和 selected 是两套方案。复用现有参数重算测试指标和计时，可运行
+  python -B src/run.py --stage2 --input runs/independent_20261229 --output runs/demo_frozen
 bench.csv 记录每轮计时，bench_summary.csv 记录中位数和四分位距。时间单位为毫秒，空间单位为字节。metrics.csv 是汇总指标，ua_users.csv、ub_users.csv 是逐人指标，两个 recommendations 明细文件包含排名和补位标记。
-执行上面的绘图命令后，双击 runs/demo_charts/01_双击演示.html 可查看这次实验的四模型与四结构结果。请将该网页与同目录的 summary.js 和 8 张 PNG 一起保留。导出页不依赖正式批次目录。
+执行上面的绘图命令后，双击 runs/demo_charts/01_双击演示.html 可查看这次实验的五模型与四结构结果。请将该网页与同目录的 summary.js 和 9 张 PNG（含两张验证图）一起保留。导出页不依赖正式批次目录。
 只测四种数据结构可用 python -B src/run.py --structures。只有结构计时时，绘图程序只输出统计表和性能图。执行 python -B src/charts.py 可用正式批次数据另存图表和网页。
 
 独立评分权重实验
   python -B experiments/rating_weights.py --output runs/demo_weights
-沿用相同的高分共现矩阵，只改变目标用户各条评分的贡献。metrics.csv 包含 ua 验证集、ua 测试集和 ub 测试集各四行。正式网页显示其中八行测试结果。ua 测试集上，自适应和二值均命中 1,158 次，覆盖编号数分别为 404 和 398，热门补位分别为 1 和 11 个。补位统计所有 943 人，精确率、召回率和 NDCG 的均值只计留出集中有高分的用户。
+沿用相同的高分共现矩阵，只改变目标用户各条评分的贡献。metrics.csv 包含 ua 验证集、ua 测试集和 ub 测试集各四行。首页历史权重表显示 12 月 23 日的八行测试结果。ua 测试集上，自适应和二值均命中 1,158 次，覆盖编号数分别为 404 和 398，热门补位分别为 1 和 11 个。补位统计所有 943 人，精确率、召回率和 NDCG 的均值只计留出集中有高分的用户。
 复算旧的按编号出榜规则可另存一份对照
   python -B experiments/rating_weights.py --by-id --output runs/demo_weights_by_id
 
@@ -131,11 +133,20 @@ run.json 列出任务状态和输入来源。database.json 和 batches.csv 用�
   python -B src/run.py --stage3 --task browser
   python -B -m unittest discover -s tests -v
   python -B -O -m unittest discover -s tests -v
-检查测试末尾是否出现 skipped。缺少 Node.js 或 Playwright 时，单元测试会跳过网页用例，第三阶段的 browser 任务会报告失败。完整回归需要本地原包和随包提供的正式批次。旧格式兼容测试在临时目录里生成样本，无需旧实验或讲义。
-只核对正式批次摘要、数据库回读来源、文档链接和提交范围，可运行
+检查测试末尾是否出现 skipped。缺少 Node.js 或 Playwright 时，单元测试会跳过网页用例，第三阶段的 browser 任务会报告失败。完整回归需要本地原包和随包提供的正式批次。请保留第三节列出的四套批次和已发布的离线页面。
+单独检查交付目录、文档链接和结果清单可运行
+  python -B -m unittest discover -s tests -p test_delivery.py -v
   python -B -m unittest discover -s tests -p test_guides.py -v
+默认回归会离线检查 Windows 留档。若要同时检查本地 06、07 Word，请先在 PowerShell 执行 $env:T1_CHECK_GUIDES = "1"，或在 macOS 执行 export T1_CHECK_GUIDES=1。
 
-七、SQL Server 真机实验（可选）
+七、SQL Server 实测与复核
+
+12 月 31 日 SQL Server 2025 Express 实测见项目根目录 docs/sqlserver_evidence_20261231。两个引擎各回读 377,200 行。40 组结果除运行编号与行序外一致，训练交集为 0。12 月 27 日的 docs/sqlserver_evidence_20261227 保留四模型历史记录，共回读 301,760 行。
+只读核对本次留档，无需 Windows 或 SQL Server 驱动
+  python -B -m unittest discover -s tests -p test_windows.py -v
+新批次 Q 的 windows=PASS 表示通过离线校验，windows_live_run=false 表示未再次连接 Windows。旧批次状态只反映当时运行情况。
+
+以下仅供另行实测，使用全新目录保存输出。如使用留档中的 run_06_transactions.py，请先复制到新目录运行，避免覆盖原始日志。
 
 使用 Windows 集成身份验证。需要 SQL Server 服务、ODBC Driver 17 或 18、pyodbc 和独立实验库的相应权限。requirements-sqlserver.txt 同时包含基础依赖。
   python -m pip install -r requirements-sqlserver.txt
@@ -145,20 +156,24 @@ run.json 列出任务状态和输入来源。database.json 和 batches.csv 用�
 以下命令会创建或写入实验库。首次运行需要建库建表权限。重跑会核对已有表和评分并追加批次。若结构或内容不匹配，请换用新的独立实验库。
   python -B src/run.py --sql --output runs/demo_sql
   python -B src/run.py --stage3 --sql --task database --output runs/demo_sql_check
-第一条运行基线，查询输出位于 runs/demo_sql/data/query1.csv 至 query8.csv。第二条默认复核正式批次的四模型结果。复核其他批次可追加 --input runs/demo_stage2。
+第一条运行基线，查询输出位于 runs/demo_sql/data/query1.csv 至 query8.csv。第二条默认复核正式批次的五模型结果。复核其他批次可追加 --input runs/demo_stage2。
 如需从数据库读取评分并交互，执行 python -B src/console.py --sql。改分只影响本次会话。
 
 sql/01_schema.sql 定义第 3 版的 9 张表。Ratings 保存评分与时间，RatingSplits 按划分记录 A、V、T，分别代表训练、验证、测试。Runs、ModelResults 和 Recommendations 关联批次、参数、指标与榜单。
 sql/02_queries.sql 包含 8 条查询。第 7 条追溯用户的历次推荐，第 8 条核对训练集已评电影、命中和热门补位数。
 在 SSMS 选择独立实验库。sql/03_index.sql 在事务中对照 IX_movie 并回滚。sql/04_latest_index.sql 需要已有 ItemCF 批次，使用临时表比较 IX_latest 的读写成本。请在无活动事务的新会话中执行，按 Ctrl+M 查看实际执行计划。
 九表关系见 sql/04_ER.svg。图中 PK、FK 分别表示主键和外键成员，表间连线与 sql/01_schema.sql 对应。
-Git 仓库未附此前 Windows 真机记录 results_stage3_sqlserver。请将新的 SSMS 输出另存，区分真机索引实验和 SQLite 回读结果。
+sql/05_index_rw.sql 使用 ua 固定方案，按实际模型数核对行数。sql/06_transactions.sql 需两个会话，按注释分块执行。sql/07_filtered_topk.sql 需先在同一会话运行 runs/p0_20261230/lab/F1/film_map.sql。
+SQL 04 保存 6 份完整执行计划。SQL 05 在 471,050 行上预热后交替测 10 轮。只在首批出现的用户，逻辑读中位数由 1,958 页降至 6 页。追加 47,150 行的耗时由 390.632 增至 692.5455 毫秒，计入 tempdb 提交。SQL 06 三次故障注入后均无残留。SQL 07 在 Windows 上只验证 F1 用例 2，浏览器另核对 91 个场景。
 
-八、如何核对版本
+八、核对首页与实验室版本
 
-正式批次 runs/final_20261223 保留实验时的源码摘要与原始测量结果。verification.json 用于核对这些结果。Git 版按提交号核对源码。独立导出的网页只展示本批实验，不带正式批次的数据库入口和配对区间。
-下列命令核对新增网页摘要，去掉 --check 可重新生成。运行前请确认仍使用同一套正式批次和 SQL 脚本。
+web/five.js 提供五模型结果，web/official.js 提供历史结果。实验室入口为 web/lab/index.html，读取上一级 web/lab_snapshot.js。若表格或图片缺失，请核对目录结构。独立导出页只展示所选批次，不含首页的全部入口。各批次的 verification.json 用于核对产物。实验室各模块的 run.json 和 manifest.json 分别记录运行环境、输入和文件摘要。
+以下只读命令分别检查配对统计、数据库页和推荐解释。
   python -B experiments/paired.py --check
   python -B experiments/database_page.py --check
-README.md 提供快速入口。演示见第一节，导入官方原包见第二节。只看结果无需原包。
-旧实验、初版图表和历次验收记录另存于项目本地历史归档。分发前请排除本地原包、原始评分和编译缓存。
+  python -B experiments/evidence.py --input runs/independent_20261229/explanations
+用全新的输出目录检查实验室流程。第一条为构造数据，第二条运行全部九个模块，包含真实数据、压力测试和浏览器验收。
+  python -B experiments/suite.py --mode smoke --output runs/demo_smoke
+  python -B experiments/suite.py --mode full --output runs/demo_lab
+只复核网页时，按 experiments/README.md 的 W、Q 命令复用七项已有实测。根目录 README.md 附演示步骤、截图和实测表格。请保留历史批次，勿用复跑数据覆盖原记录。

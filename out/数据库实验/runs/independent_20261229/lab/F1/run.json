@@ -1,0 +1,55 @@
+{
+  "task": "F1",
+  "mode": "full",
+  "status": "PASS",
+  "git": "2a35dda1384453f54b883bad74f3465f5a68138d",
+  "sources": {
+    "experiments/filtered_topk/query.c": "ab0eafcb37dc7779ac432d0c2df7a8f6647fd6b957ccb2104ef73ca11823cba8",
+    "experiments/filtered_topk/run.py": "4392ecce6a19731a1351c67dfb13550ab65cb9d696c3f808f33888d4994f1350",
+    "experiments/labcore.py": "34ad83e051120ef59b4e4fd19c6f8740ac731d4fde5407bb5e7c5d18db9c37a2",
+    "experiments/topk_c/selection.h": "5f02648ead48a6602b53b798844eaee22fa8e73256381e0b189c50ae44d31002",
+    "sql/07_filtered_topk.sql": "a37a56c11e57fadbe21a4f38ee7ee8a6e4846c1ad9e0a54dba939cf5a45074eb",
+    "src/benchmarks.py": "3c0816a34a130414ec1a7a627dd91de689df46277d28479287f00495e868b0d1",
+    "src/charts.py": "11f6b6fbe5c1ab395eb17db9535c489d42a8cbbcf1043f5f355f8c6fac72497b",
+    "src/console.py": "49b3487bcab71af66627ae7ad2992d209652037d169c8f0f3e6117a8471cbf9d",
+    "src/db.py": "40ec4d987083c5a07517d8b23f96c68f07bb385476c9c377e9b387c0e8e58d5a",
+    "src/db_schema.py": "f3d053d620e5316448e50fa87d6c6d8b8b76a4b0f0f6e4a27c736c1edcab2460",
+    "src/integrity.py": "736187315ab226b4e103de67eca467d5a610874b89dd83e7dcc6e5ce9c087e95",
+    "src/interaction.py": "d733ec9ea7b1c64d0278e4b4bbbf5813ca42fce19b37e74722696f1792f08a38",
+    "src/local_app.py": "7681c65aa008334404cbadcd99e2002a3cc05b43aafe917c94e23ea20da9f6c8",
+    "src/local_ratings.py": "2a1ee60880948baf4974fbe3979823789943c7957232c128c4e681989aa81003",
+    "src/model.py": "6977328a2c8e8b4e85006bfa3fa7bd8204be4fb9e3d0f8de1f72e9d4ef4060b0",
+    "src/prepare.py": "fb28c468898eaa4acaf509e83a4d02c65a4ff33886388211538eb860e9fb4d12",
+    "src/run.py": "0e45d1eeb66f69dc36e24df79d52e6bb3e180bf9d7bce467e1399692e84eb86d",
+    "src/stage2.py": "ac8fa613247fe49e4d83feb839749bf7fc6167ebbba7ccbc370d18c028e39398",
+    "src/stage3.py": "86f91c09f3484f1ab19d9739bec9f3cdee4a6dd398bda46fd9306f69401b886d"
+  },
+  "dataset": "50d2a982c66986937beb9ffb3aa76efe955bf3d5c6b761f4e3a7cd717c6a3229",
+  "params": {
+    "trials": 10,
+    "queries": 91,
+    "threshold": "all ratings",
+    "genre": "any",
+    "history": "full",
+    "c_repetitions": {
+      "scan": 5,
+      "heap": 100,
+      "early": 100
+    }
+  },
+  "python": "3.14.6",
+  "machine": "arm64",
+  "system": "Darwin",
+  "sqlite": "3.53.3",
+  "inputs": {},
+  "elapsed_s": 3.0751692080084467,
+  "command": "python3 -B experiments/filtered_topk/run.py --mode full",
+  "flags": [
+    "-O2",
+    "-std=c11",
+    "-Wall",
+    "-Wextra",
+    "-pedantic-errors"
+  ],
+  "cc": "Apple clang version 21.0.0 (clang-2100.4.1.1)"
+}

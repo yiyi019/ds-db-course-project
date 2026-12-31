@@ -1,0 +1,106 @@
+{
+  "build": {
+    "language": "C11",
+    "source_sha256": {
+      "ratings.c": "da16dd4c34c6399d2b203c38a05fb77bbb0fd435bd276d31926cf5918e545cfa",
+      "stores.c": "9d132b5552257f77b0df9cb765640fef56779b6ef70e053cfedcffa810c79cb3",
+      "stores.h": "f9bdc0811a311416dee49c0b41178b0f7488ed9daeda8d0d2e4539f0c5587b63"
+    },
+    "platform": "darwin",
+    "machine": "arm64",
+    "flags": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-pedantic-errors"
+    ],
+    "compiler": "/usr/bin/cc",
+    "compiler_version": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "binary_sha256": "f1cecf44b50fd36a873a86dc68fa0c127707d4e79abe8cdb654d56ebeac34386"
+  },
+  "python": "3.14.6",
+  "numpy": "2.4.4",
+  "seed": 42,
+  "benchmark_rows": 240,
+  "warmup_rounds": 1,
+  "measured_rounds": 10,
+  "lookup_hit_fraction": 0.5,
+  "mixed_chunks": 50,
+  "reference_users": 943,
+  "order": {
+    "independent": [
+      "lookup",
+      "filter",
+      "top",
+      "update"
+    ],
+    "mixed": [
+      "lookup",
+      "filter",
+      "update",
+      "top"
+    ]
+  },
+  "postprocess": "exact-metadata-v1",
+  "bytes": "Per-store arrays, excluding shared catalog and temporary buffers",
+  "collisions": "rows - occupied buckets",
+  "iqr": "inclusive Q3 - Q1",
+  "source_sha256": {
+    "benchmarks.py": "3c0816a34a130414ec1a7a627dd91de689df46277d28479287f00495e868b0d1",
+    "charts.py": "11f6b6fbe5c1ab395eb17db9535c489d42a8cbbcf1043f5f355f8c6fac72497b",
+    "console.py": "49b3487bcab71af66627ae7ad2992d209652037d169c8f0f3e6117a8471cbf9d",
+    "db.py": "40ec4d987083c5a07517d8b23f96c68f07bb385476c9c377e9b387c0e8e58d5a",
+    "db_schema.py": "f3d053d620e5316448e50fa87d6c6d8b8b76a4b0f0f6e4a27c736c1edcab2460",
+    "integrity.py": "736187315ab226b4e103de67eca467d5a610874b89dd83e7dcc6e5ce9c087e95",
+    "interaction.py": "d733ec9ea7b1c64d0278e4b4bbbf5813ca42fce19b37e74722696f1792f08a38",
+    "local_app.py": "7681c65aa008334404cbadcd99e2002a3cc05b43aafe917c94e23ea20da9f6c8",
+    "local_ratings.py": "2a1ee60880948baf4974fbe3979823789943c7957232c128c4e681989aa81003",
+    "model.py": "6977328a2c8e8b4e85006bfa3fa7bd8204be4fb9e3d0f8de1f72e9d4ef4060b0",
+    "prepare.py": "fb28c468898eaa4acaf509e83a4d02c65a4ff33886388211538eb860e9fb4d12",
+    "ratings.c": "da16dd4c34c6399d2b203c38a05fb77bbb0fd435bd276d31926cf5918e545cfa",
+    "run.py": "0e45d1eeb66f69dc36e24df79d52e6bb3e180bf9d7bce467e1399692e84eb86d",
+    "stage2.py": "ac8fa613247fe49e4d83feb839749bf7fc6167ebbba7ccbc370d18c028e39398",
+    "stage3.py": "86f91c09f3484f1ab19d9739bec9f3cdee4a6dd398bda46fd9306f69401b886d",
+    "stores.c": "9d132b5552257f77b0df9cb765640fef56779b6ef70e053cfedcffa810c79cb3",
+    "stores.h": "f9bdc0811a311416dee49c0b41178b0f7488ed9daeda8d0d2e4539f0c5587b63"
+  },
+  "models": {
+    "Popular": 2,
+    "ItemCF": 2,
+    "ItemCF-IUF": 2,
+    "IUF-Weighted": 2,
+    "EASE": 2
+  },
+  "selection_reused": false,
+  "splits": {
+    "selection_source": "per_split.validation",
+    "validation_train": 72456,
+    "validation": 18114,
+    "ua_base": 90570,
+    "ua_test": 9430,
+    "ub_base": 90570,
+    "ub_test": 9430,
+    "test_overlap": 0,
+    "selection_sha256": "9d1d16f388e32266f5d9d33b3d7eab24dd8c9f5a5b88e945c18fb1667ed51aa7"
+  },
+  "format_version": 3,
+  "kind": "stage2",
+  "output_sha256": {
+    "clean.json": "694e44ee9e37651a4b380720393510288ee104c1754a266f81b8e9408cf1cc35",
+    "selection.json": "9d1d16f388e32266f5d9d33b3d7eab24dd8c9f5a5b88e945c18fb1667ed51aa7",
+    "validation.csv": "8507bea1ee80ecac6b3230771a8918e528f4004f1be1b213460e95629e7f3dc6",
+    "metrics.csv": "ff85af1aa0562c06ed178157689a9b76fe767622c78161e9fe30427fbe57152f",
+    "ua_recommendations.csv": "517069855d788683a313b59cccf2cd2a975e47f49556dea1e5f6e18968947b72",
+    "ub_recommendations.csv": "19c17f18837712176c3e4d4006a9a8961e78667e566543071c1a6a7460f3eb80",
+    "bench.csv": "37940a527f56bcdc938e66c784e27eb0877ca6c7a0d263598d73b5e4376cdb52",
+    "bench_summary.csv": "a7e3e5a4e10a6947076e3a44d77e2decfb1e8e1b2afa04030e63097f104b73ef",
+    "hash_stats.csv": "832d1d1b80de4e2948e0f6f3f4050d71a88a620dee1ea94f5dfa1cea7774aa38",
+    "ua_users.csv": "748a33160a858d0a85f90a2b1c108e4ad1c4ff5dd52ee769a6387bffc3409a8d",
+    "ub_users.csv": "42c40f5d34378172e03011d72f1ad0ad5cee722d52ddb0dee0567d835c8024de",
+    "groups.csv": "961a4d50a98a70abf0c2f5acaf03bdf529d303961445f7a9467a3c197569770d",
+    "counterexamples.json": "9e20fd8c9e2ddb8907f323a612db4f130014a7115f8b9d2fa01f4841c0661c65",
+    "data/c_top.csv": "4bdb0031cf0972b15372bb4f14526ce7645304c185fdf217f4e266260466f8f7"
+  },
+  "reference_sha256": "4bdb0031cf0972b15372bb4f14526ce7645304c185fdf217f4e266260466f8f7"
+}

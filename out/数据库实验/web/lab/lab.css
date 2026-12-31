@@ -1,0 +1,40 @@
+*{box-sizing:border-box} :root{--ink:#172f32;--muted:#52686b;--paper:#f4f5ef;--line:#dde4dc;--accent:#116d5c;--lime:#ddf2e6;--amber:#f5bb64}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}.wrap{width:min(1140px,92%);margin:auto}header,.banner{background:var(--ink);color:white}
+.bar,.brand,nav,.controls,.line,.rate{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bar,.line{justify-content:space-between}
+.bar{min-height:78px}.brand{font-size:22px;font-weight:740;letter-spacing:1px}.brand span{font-size:15px;font-weight:480;opacity:.84;border-left:1px solid #486064;padding-left:14px}
+.status{font-size:13px;color:#cbdfda}.status:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#89dfb9;margin-right:9px}
+button,select,input{color:inherit;background:white;font:inherit;font-size:14px;border:1px solid #c9d5cf;border-radius:8px;padding:9px 12px;max-width:100%;min-width:0}
+button,select,summary{cursor:pointer}button{font-weight:600}button:disabled{opacity:.45;cursor:default}button:hover:enabled{background:var(--lime);color:var(--accent)}:focus-visible{outline:3px solid #d88a26;outline-offset:3px}
+nav{gap:5px}nav button{border:none;background:transparent;color:#cfe2dd;padding:10px 17px}nav button[aria-pressed=true],nav button:hover:enabled{background:#30504e;color:white;box-shadow:inset 0 -3px var(--amber)}
+.intro{margin:38px 0 26px}.intro p{font-size:15px}small{font-size:13px;font-weight:650;letter-spacing:1.2px;color:var(--accent)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.4vw,40px);letter-spacing:-1px;line-height:1.33;margin:8px 0}
+h2{font-size:18px;line-height:1.5}h3{font-size:16px;margin:18px 0 8px}p,.muted,footer{font-size:13px;color:var(--muted)}p{margin-top:12px}
+.grid,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}.side{grid-template-columns:minmax(280px,30%) minmax(0,1fr)}.pair{gap:12px}
+article{background:white;border:1px solid var(--line);border-radius:17px;margin-bottom:20px;padding:24px;min-width:0;box-shadow:0 4px 12px #1c463608}
+label,summary{display:block;font-size:14px;font-weight:590;margin-top:16px}label select,input{display:block;width:100%;margin-top:6px;font-weight:440}
+summary{display:list-item}.link{background:transparent;border:none;color:var(--accent);padding:4px}.main,#stars button{background:var(--accent);color:white;border-color:transparent}
+#genres{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#genres button{padding:4px 10px;border-radius:30px;font-size:13px;font-weight:500}
+#genres button[aria-pressed=true]{background:var(--accent);color:white}.tag{background:var(--lime);color:#105746;font-size:12px;font-weight:600;border-radius:5px;padding:4px 9px}
+.banner{border:none;background:linear-gradient(110deg,#183433,#175448);padding:22px 26px}.banner small{color:white}
+.banner .tag{background:#ffffff1c;color:#b9ead5}#funnel{display:grid;grid-template-columns:repeat(4,1fr);margin-top:16px}#funnel div{position:relative}
+#funnel div+div:before{position:absolute;content:"›";left:-23%;font-size:28px;color:#81a99e}#funnel b{display:block;line-height:1.2;font-size:30px}#funnel span{font-size:13px;color:#c4dfd7}#funnel div:last-child b{color:var(--amber)}
+.rank{display:grid;align-items:center;gap:12px;grid-template-columns:26px minmax(0,1fr) 25% 58px;min-height:55px;border-bottom:1px solid #e9eee7}
+.rank>strong{font-size:14px;color:var(--accent);text-align:right}.rank>div{font-weight:560;font-size:14px;overflow-wrap:anywhere}.rank small{display:block;color:var(--muted);font-size:12px;font-weight:450;letter-spacing:0}.rank>span{color:#64827a;font-weight:680}
+.rank:nth-child(-n+3)>span{color:#91611d}.track{display:block;background:#edf2ef;height:8px;border-radius:10px;overflow:hidden}.track i{display:block;height:100%;background:var(--accent);border-radius:10px}
+#ranking,.rate,article>.controls{margin-top:16px}.rate select{flex:1 0 min(290px,100%)}.controls{gap:8px}
+.scroll{max-width:100%;overflow:auto}table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;white-space:nowrap}td,th{padding:11px 12px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th{background:#f3f6f1;color:var(--muted);font-size:13px}td .track{margin-top:3px;height:4px}tr:hover{background:#f3f9f6}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.chips b{padding:5px 10px;background:#f6f3e9;border-radius:7px;font-weight:500;font-size:13px}
+.heap{display:grid;grid-template-columns:1fr 1fr;justify-items:center;gap:28px;margin:18px 0}.heap div{border-radius:14px;border:1px solid var(--line);padding:10px 18px;background:#eff5ee;text-align:center}.heap div:first-child{grid-column:span 2;background:#fce8c8}.heap b{font-size:20px;display:block}
+#provenance{border-top:1px solid var(--line);margin-top:20px;padding-bottom:12px}footer{padding:22px 0 40px}#error{margin-top:28px}
+@media(max-width:900px){.bar{padding:14px 0 0}nav{order:3;width:100%;display:grid;grid-template-columns:repeat(4,1fr)}nav button{padding:10px 2px}.grid{grid-template-columns:1fr;gap:0}article{padding:18px}.intro{margin:24px 0 18px}.banner{padding:20px}#genres button{min-height:32px}}
+@media(max-width:540px){.wrap{width:93%}#funnel b{font-size:23px}#funnel span{font-size:12px}#funnel div+div:before{display:none}.rank{grid-template-columns:22px minmax(0,1fr) 46px;gap:7px}.rank .track{display:none}.brand{gap:8px;font-size:20px}.brand span{padding-left:8px}.status{font-size:12px}article{padding:16px;margin-bottom:14px}.banner{padding:16px}.controls{gap:6px}button,select,input{padding:9px 10px}#stars{width:100%}#stars button{flex:1;padding:10px 4px}nav{gap:0}nav button{font-size:13px}td,th{padding:10px}h2{font-size:17px}}
+.embedded{display:flow-root}
+.embedded .brand,.embedded .status,.embedded footer{display:none}
+.embedded .wrap{width:100%;max-width:none}
+.embedded .bar{min-height:0;padding:0}
+.embedded nav{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.embedded nav button{padding:13px 3px}
+.embedded #easePicks{padding-top:12px;color:var(--muted);font-size:14px}
+@media(max-width:420px){.embedded nav button{font-size:12px;padding-inline:0}}
+#rec>#labMetrics:first-child{margin-top:22px}

@@ -5,8 +5,11 @@ from contextlib import closing,redirect_stdout
 from pathlib import Path
 import benchmarks
 from integrity import verify_batch
-from model import ITEM, POPULAR, IUF, WEIGHTED, METHODS, DEFAULT_WEIGHTS, WEIGHT_LABELS, Recommender
-from prepare import DATA, prepare, result_source
+from model import ITEM, POPULAR, IUF, WEIGHTED, METHODS, EASE, EASE_REG, FORMAL_METHODS, DEFAULT_WEIGHTS, WEIGHT_LABELS, Recommender
+from stage2 import row_param, methods_for, split_plan
+from local_ratings import DEFAULT_DB, RatingStore, Conflict
+import sqlite3
+from prepare import model_source, DATA, prepare, result_source
 
 
 class RatingSession:
@@ -53,10 +56,11 @@ class RatingSession:
             self.model.strength[u-1,m-1] = max(0,r-3)
 
     def recommend(self,u,method,L,k=10):
+        """L 为当前方案的参数值，在 EASE 下传入正则项 λ。"""
         if self.model is None:
             rows = ((uid,m,r) for uid,h in self.by_user.items() for m,r in h.items())
             self.model = Recommender(rows,self.shape,aliases=self.aliases)
-        return self.model.recommend(method,L,k,user_id=u,weights=self.weights)[0][0]
+        return self.model.recommend_at(method,L,k,user_id=u,weights=self.weights)[0][0]
 
 
 def describe_recommendations(ratings, personalized, total, weights, method):
@@ -78,6 +82,8 @@ def describe_recommendations(ratings, personalized, total, weights, method):
         if centered:
             mean = sum(ratings)/len(ratings)
             reason = ('没有 4～5 分记录，' if not likes else '')+f'按相对偏好推荐，个人均分 {mean:.2f}。'
+            if method==EASE:
+                reason += '评分减去均分得到权重，贡献的正负由权重与学习系数的乘积决定。'
         elif weights=='raw':
             reason = '按原始评分加权，1～5 分都参与推荐。'
         elif weights=='adaptive' and method==WEIGHTED:
@@ -87,7 +93,7 @@ def describe_recommendations(ratings, personalized, total, weights, method):
         if not personalized:
             reason += '没有可推荐的未评电影获得正分，按热度补位。'
         elif personalized<total:
-            reason += '正分的未评近邻不足，其余按热度补位。'
+            reason += ('正分的未评电影不足' if method==EASE else '正分的未评近邻不足')+'，其余按热度补位。'
     return prefix+counts+reason
 
 
@@ -101,21 +107,34 @@ def print_recommendations(session,u,method,L,titles):
         return
     # 正式协同过滤模型只选正分候选，末尾的热门补位得分为零。
     personalized = sum(score>0 for _,score in items)
+    if method==EASE:
+        print(f'EASE λ={L} · 逐片累加历史权重 × 学习系数，负贡献会抵消正贡献。')
     print(describe_recommendations(session.by_user[u].values(),personalized,len(items),session.weights,method))
     for rank,(i,score) in enumerate(items,1):
         print(rank,titles[i],f'个性化 · 得分 {score:.3f}' if score>0 else '热门补位')
 
 
-def neighbors(method,profile,source=None):
+def parameter_label(method, value):
+    return f'λ={value}' if method==EASE else f'L={value}'
+
+
+def neighbors(method,profile,source=None,dataset='ua'):
+    """兼容原来的入口。近邻模型返回 L，EASE 返回正则项 λ。"""
     if source is None:
-        source = result_source(baseline=profile=='baseline')
+        source = model_source(baseline=profile=='baseline')
     verify_batch(source)
     if profile=='baseline':
         if method!=ITEM:
             raise ValueError('扩展模型需要指定 --profile fixed10 或 selected')
         return json.loads((source/'comparison.json').read_bytes())['best']
     config = json.loads((source/'selection.json').read_bytes())
-    return config['profiles'][profile][method]
+    params = split_plan(config,dataset)['profiles'][profile]
+    if method==EASE and method not in params:
+        # 旧批次只有历史评估。交互仍能用当前默认正则项，不能向旧表补造一行。
+        return EASE_REG
+    if method==EASE:
+        methods_for(config)
+    return params[method]
 
 
 def timing_table(folder,workload=None):
@@ -147,20 +166,26 @@ def evaluation_table(folder,profile,method,dataset=None):
         return f'基线评估  {folder}\n'+path.read_text(encoding='utf8')
     with path.open(encoding='utf-8-sig',newline='') as f:
         rows = list(csv.DictReader(f))
-    config = json.loads((folder/'selection.json').read_bytes())['profiles'][profile]
-    lines = [f'四模型评估  {folder}  {profile}  当前 {method} L={config[method]}',
-             '划分 模型              L     用户   命中  Precision@10  Recall@10   NDCG@10  Coverage@10']
+    plan = json.loads((folder/'selection.json').read_bytes())
+    config = split_plan(plan,dataset or 'ua')['profiles'][profile]
+    methods = methods_for(plan)
+    caption = '五模型评估' if EASE in methods else '四模型评估'
+    active = (method+' '+parameter_label(method,config[method]) if method in config
+              else f'{method} 仅交互可用，本历史批次未评估')
+    lines = [f"{caption}  {folder}  {profile}  当前 {active}（交互参数取自 {dataset or 'ua'}）",
+             '划分 模型              参数     用户   命中  Precision@10  Recall@10   NDCG@10  Coverage@10']
     for split in ([dataset] if dataset else ['ua','ub']):
+        config = split_plan(plan,split)['profiles'][profile]
         subset = [r for r in rows if r['profile']==profile and r['dataset']==split]
-        if sorted(r['method'] for r in subset)!=sorted(METHODS):
+        if sorted(r['method'] for r in subset)!=sorted(methods):
             raise ValueError(f'{split} {profile} 缺少模型或有重复记录')
-        for r in sorted(subset,key=lambda r:METHODS.index(r['method'])):
+        for r in sorted(subset,key=lambda r:methods.index(r['method'])):
             name = r['method']
-            if int(r['L'])!=config[name] or int(r['K'])!=10:
+            if row_param(r)!=config[name] or int(r['K'])!=10:
                 raise ValueError(f'{name} 评估参数与当前方案不一致')
             metrics = ' '.join(f'{float(r[k]):10.2%}' for k in ('precision','recall','ndcg','coverage'))
             marker = '*' if name==method else ' '
-            lines.append(f"{split}  {marker}{name:14} {r['L']:>3} {r['users']:>6} {r['hits']:>6}  {metrics}")
+            lines.append(f"{split}  {marker}{name:14} {parameter_label(name,config[name]) if name!=POPULAR else '—':>5} {r['users']:>6} {r['hits']:>6}  {metrics}")
     return '\n'.join(lines)
 
 # 官方原包经 prepare 生成的两份完整 CSV，与正式基线 run.json 中的摘要一致。
@@ -207,18 +232,23 @@ def main():
     parser=argparse.ArgumentParser()
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument('--sql',action='store_true')
+    mode.add_argument('--sqlite',nargs='?',type=Path,const=DEFAULT_DB,metavar='FILE',
+                      help='使用本地演示库，省略文件名时与 local_app.py 共享评分和版本')
     mode.add_argument('--results-only',action='store_true',help='只查看计时和评估，不加载原始评分')
-    parser.add_argument('--method',choices=(ITEM,IUF,WEIGHTED),default=ITEM)
+    parser.add_argument('--method',choices=FORMAL_METHODS[1:],default=ITEM)
     parser.add_argument('--weights',choices=tuple(WEIGHT_LABELS),default=DEFAULT_WEIGHTS,
                         help='交互评分策略，默认 adaptive。热门榜和离线评估不受影响')
     parser.add_argument('--profile',choices=('baseline','fixed10','selected'),
-                        help='默认固定 10 个近邻，selected 使用验证集选参，baseline 读取两模型基线')
+                        help='默认近邻模型固定 L=10，EASE 使用验证集 λ，selected 使用验证集选参，baseline 读取两模型基线')
     parser.add_argument('--input',type=Path,help='批次根目录或实验目录，默认正式批次的 stage2')
-    parser.add_argument('--dataset',choices=('ua','ub'),help='仅显示指定划分的四模型评估')
+    parser.add_argument('--dataset',choices=('ua','ub'),help='选择评估划分及交互参数来源。省略时显示两组，交互使用 ua 参数')
     parser.add_argument('--timings',type=Path,help='仅在需要单独对照时指定计时目录，默认与评估同批')
     parser.add_argument('--workload',choices=benchmarks.LOADS,help='仅显示指定负载的计时')
     args=parser.parse_args()
-    source = result_source(args.input,baseline=args.profile=='baseline')
+    try:
+        source = model_source(args.input,baseline=args.profile=='baseline')
+    except FileNotFoundError as exc:
+        parser.error(str(exc))
     if args.profile is None:
         base = (source/'comparison.json').is_file() and not (source/'selection.json').exists()
         args.profile = 'baseline' if base else 'fixed10'
@@ -226,21 +256,46 @@ def main():
         parser.error('--dataset 需要 fixed10 或 selected 方案')
     timings = result_source(args.timings) if args.timings else source
     try:
-        L=neighbors(args.method,args.profile,source)
+        L=neighbors(args.method,args.profile,source,args.dataset or 'ua')
         loaded=None if args.results_only else load_scores(args.sql)
     except (ValueError,OSError,KeyError) as exc:
         parser.error(str(exc))
-    print('实验记录',source,args.profile,args.method,f'L={L}')
+    print('实验记录',source,args.profile,args.method,parameter_label(args.method,L))
     session=None
+    store=None
     last_user=None
+    if args.sqlite and loaded is None:
+        parser.error('SQLite 持久化需要本地评分数据')
+    def persist(action,u,movie=None,rating=None):
+        nonlocal session,state
+        try:
+            state=store.apply(dict(revision=state['revision'],action=action,user=u,movie=movie,rating=rating,
+                                   method=args.method,param=L,weights=session.weights,k=10))
+        except Conflict as exc:
+            state=store.state()
+            print(exc)
+        else:
+            print('SQLite 已保存 · 版本',state['revision'])
+        session=RatingSession(store.scores(state),weights=session.weights)
+        print_recommendations(session,u,args.method,L,titles)
     if loaded is None:
         if not args.results_only:
             print('未找到评分数据，已切换到只读模式。完整交互需要本地 ml-100k.zip。')
         menu='7 计时  8 评估  0 退出'
     else:
         titles,scores=loaded
+        if args.sqlite:
+            try:
+                store=RatingStore(args.sqlite,scores)
+                state=store.state()
+            except (OSError,sqlite3.Error,ValueError) as exc:
+                parser.error(str(exc))
+            scores=store.scores(state)
+            print('SQLite 演示库',store.path,'版本',state['revision'])
         session=RatingSession(scores,weights=args.weights)
-        menu='1 历史  2 电影  3 高分  4 改分  5 热门  6 个性推荐  7 计时  8 评估  9 重置  10 评分策略  0 退出'
+        menu='1 历史  2 电影  3 高分  4 改分  5 热门  6 个性推荐  7 计时  8 评估  9 重置  10 评分策略  11 切换模型  0 退出'
+    if store:
+        menu+='\n12 撤销改分 · SQLite 模式下 9 和 12 只作用于最近查询的用户'
     while True:
         try:
             current=f'当前评分策略 · {WEIGHT_LABELS[session.weights]}\n' if session else ''
@@ -248,6 +303,23 @@ def main():
             if op=='0':break
             if session is None and op not in ('7','8'):
                 print('只读模式可选择 7、8 或 0。');continue
+            if op=='11':
+                if args.profile=='baseline':
+                    print('基线模式只提供 ItemCF。切换模型请使用 fixed10 或 selected。')
+                    continue
+                choices={str(i):m for i,m in enumerate(FORMAL_METHODS[1:],1)}
+                print('  '.join(f'{i} {m}' for i,m in choices.items()))
+                choice=input('模型编号或名称，回车取消 > ').strip()
+                if not choice:continue
+                method=choices.get(choice,choice)
+                if method not in FORMAL_METHODS[1:]:
+                    print('模型无效，已保留当前选择。');continue
+                L=neighbors(method,args.profile,source,args.dataset or 'ua')
+                args.method=method
+                print('当前模型',method,parameter_label(method,L))
+                if last_user is not None:
+                    print_recommendations(session,last_user,method,L,titles)
+                continue
             if op=='10':
                 choices={str(i):key for i,key in enumerate(WEIGHT_LABELS,1)}
                 print('  '.join(f'{i} {WEIGHT_LABELS[k]} ({k})' for i,k in choices.items()))
@@ -262,6 +334,14 @@ def main():
                 if last_user is not None:
                     print('重新推荐 · 用户',last_user)
                     print_recommendations(session,last_user,args.method,L,titles)
+                continue
+            if store and op in ('9','12'):
+                if last_user is None:
+                    print('请先查询用户。')
+                elif last_user not in state['undo']:
+                    print('当前用户暂无改分。')
+                else:
+                    persist('reset' if op=='9' else 'undo',last_user)
                 continue
             if op=='9':
                 session.reset();print('已重置评分');continue
@@ -289,9 +369,13 @@ def main():
                 for i,r in history:print(i,titles[i],r)
             elif op=='4':
                 m=int(input('电影编号 > '));r=int(input('新分数 > '))
-                session.edit(u,m,r);print('已修改内存副本')
+                if store:
+                    persist('edit',u,m,r)
+                else:
+                    session.edit(u,m,r);print('已修改内存副本')
             else:
                 print_recommendations(session,u,args.method if op=='6' else POPULAR,L if op=='6' else 0,titles)
+        except sqlite3.Error as exc:print('数据库操作失败',exc)
         except (KeyError,ValueError):print('输入无效或没有该评分')
         except (KeyboardInterrupt,EOFError):break
 if __name__=='__main__':main()

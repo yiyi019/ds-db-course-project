@@ -42,3 +42,15 @@ ml-100k/
 !/out/数据库实验/runs/final_20261223/
 /out/数据库实验/runs/final_20261223/*/data/*
 !/out/数据库实验/runs/final_20261223/*/data/c_top.csv
+
+# 独立选参的五模型、数据库复核和解释实验仅发布冻结产物。
+!/out/数据库实验/runs/independent_20261229/
+/out/数据库实验/runs/independent_20261229/**/data/*
+!/out/数据库实验/runs/independent_20261229/**/data/c_top.csv
+
+# 五模型索引与实验室复核仅另存新批次。
+!/out/数据库实验/runs/p0_20261230/
+/out/数据库实验/runs/p0_20261230/**/data/
+!/out/数据库实验/runs/p1_20261230/
+/out/数据库实验/runs/p1_20261230/**/data/
+!/out/数据库实验/runs/sql_20261231/

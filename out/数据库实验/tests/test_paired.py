@@ -40,13 +40,13 @@ class PairedTests(unittest.TestCase):
     def test_official_snapshot_against_stage2(self):
         data = paired.snapshot()
         self.assertEqual(paired.OUTPUT.read_text(encoding='utf8'), paired.script(data))
-        source = paired.result_source()
+        source = paired.model_source()
         with (source / 'groups.csv').open(encoding='utf8', newline='') as f:
             groups = {(r['dataset']+'_'+r['profile'], r['method'], r['history_band']): r
                       for r in csv.DictReader(f)}
         self.assertEqual(set(data['groups']), {'ua_fixed10', 'ua_selected', 'ub_fixed10', 'ub_selected'})
         for key, models in data['groups'].items():
-            self.assertEqual(len(models), 4)
+            self.assertEqual(len(models), 5)
             for model in models:
                 self.assertEqual(len(model['segments']), 4)
                 self.assertEqual(sum(seg['users'] for seg in model['segments']), model['users'])

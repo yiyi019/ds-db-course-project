@@ -1,0 +1,6 @@
+{
+  "comparisons": 4550,
+  "matched": "PASS",
+  "sqlite": "PASS",
+  "sqlserver": "BLOCKED: separate Windows test"
+}

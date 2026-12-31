@@ -1,0 +1,109 @@
+{
+  "source": "per_split.validation",
+  "datasets": {
+    "ua": {
+      "source": "ua.validation",
+      "original_itemcf": 10,
+      "profiles": {
+        "fixed10": {
+          "Popular": 0,
+          "ItemCF": 10,
+          "ItemCF-IUF": 10,
+          "IUF-Weighted": 10,
+          "EASE": 300
+        },
+        "selected": {
+          "Popular": 0,
+          "ItemCF": 300,
+          "ItemCF-IUF": 150,
+          "IUF-Weighted": 150,
+          "EASE": 300
+        }
+      },
+      "partition": {
+        "train": {
+          "rows": 72456,
+          "keys_sha256": "5f0cab066a494adbf5c87f04ec27bee14746dd332486d1fdcbe3bd52da3b1aa2"
+        },
+        "validation": {
+          "rows": 18114,
+          "keys_sha256": "e361cb1e0531efe8bdda1e47fbd528b1108b56cc029f2e29de901afa2d26456c"
+        },
+        "test": {
+          "rows": 9430,
+          "keys_sha256": "c82a4283b54b6cddb7ce6439c05431fc658cb1ce7f5cca48b16d2508968c15c3"
+        }
+      }
+    },
+    "ub": {
+      "source": "ub.validation",
+      "original_itemcf": 80,
+      "profiles": {
+        "fixed10": {
+          "Popular": 0,
+          "ItemCF": 10,
+          "ItemCF-IUF": 10,
+          "IUF-Weighted": 10,
+          "EASE": 300
+        },
+        "selected": {
+          "Popular": 0,
+          "ItemCF": 300,
+          "ItemCF-IUF": 300,
+          "IUF-Weighted": 300,
+          "EASE": 300
+        }
+      },
+      "partition": {
+        "train": {
+          "rows": 72456,
+          "keys_sha256": "91bace184b28957753f8812b5cc117712be3105f52a8cc3e16054b939595fd86"
+        },
+        "validation": {
+          "rows": 18114,
+          "keys_sha256": "ffb98892831f7eaba6ea3cb1ab38e65378f310681be94fbb9cea7ebd1fafec17"
+        },
+        "test": {
+          "rows": 9430,
+          "keys_sha256": "e2204de34db2aac62881e45f20cedcd5dbd6ec9af1928c7e80a57cc5f7585072"
+        }
+      }
+    }
+  },
+  "seed": 42,
+  "K": 10,
+  "positive_at": 4,
+  "ease_grid": [
+    10,
+    50,
+    100,
+    300,
+    1000
+  ],
+  "validation_postprocess": "exact-metadata-v1",
+  "rule": [
+    "recall desc",
+    "precision desc",
+    "parameter asc"
+  ],
+  "original_grid": [
+    10,
+    20,
+    40,
+    80
+  ],
+  "grid": [
+    1,
+    3,
+    5,
+    7,
+    10,
+    15,
+    20,
+    40,
+    80,
+    150,
+    300
+  ],
+  "validation_sha256": "8507bea1ee80ecac6b3230771a8918e528f4004f1be1b213460e95629e7f3dc6"
+}

@@ -1,0 +1,1496 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>映单 · 电影评分检索与推荐</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.65 "Microsoft YaHei",sans-serif;color:#17344a;background:#f4f6f5}
+nav{background:#102c42;color:white}nav>div,main{max-width:1300px;margin:auto;padding:0 4%}
+nav>div,.bar,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav>div{min-height:74px}strong.logo{letter-spacing:4px;font-size:23px;color:#ffcc81;margin-right:14px}
+button,input,select,.upload{font:inherit;border-radius:7px;padding:7px 12px;border:1px solid #cfdbde;background:white;color:#17344a}
+button,.upload,summary,select{cursor:pointer}button:hover,.upload:hover{filter:brightness(.94)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffba58}
+nav button{color:#d4e4ef;border:0;background:none}nav button.on{color:white;border-bottom:2px solid #ffbd69;border-radius:0}
+.upload{background:transparent;color:#daebf3;border-color:#648397;font-size:14px;margin-left:auto}
+main{padding-top:30px;padding-bottom:50px}h1,h2,p{margin:0}h1{font-size:29px;letter-spacing:1px}h2{font-size:19px}
+p,small{color:#516b7a}small{font-size:13px}.bar{justify-content:space-between}.action{background:#0c6b63;color:white;border-color:#0c6b63}
+#note{background:#e3efeb;color:#165d58;padding:10px 15px;margin:21px 0;border-left:4px solid #15857a}
+.grid{display:grid;grid-template-columns:1fr 1.05fr 1.35fr;gap:18px;align-items:start}article{background:white;border:1px solid #dae3e4;border-radius:13px;overflow:hidden}
+header{padding:18px 18px 12px;min-height:97px;border-bottom:1px solid #e5ebed}header p{font-size:13px;margin-top:5px}
+#uid{width:80px}.searchbar{display:flex;gap:6px;margin:11px 0 4px}.searchbar>*{font-size:14px;padding:7px 8px}
+#weights{color:#086c65;border-color:#91bab2;background:#f4fbf9;font-weight:600}
+#basis strong{display:block;margin-top:3px}
+#search{min-width:0;flex:1}
+.row{padding:11px 16px;flex-wrap:nowrap;border-bottom:1px solid #edf0f1;min-height:68px}.row:last-child{border:0}
+.row>div{flex:1;min-width:0;overflow-wrap:anywhere}.row b{display:block;line-height:1.4;font-size:15px}.row em{font-style:normal;font-weight:bold;color:#718592;font-size:14px;font-variant-numeric:tabular-nums}
+.row:nth-child(-n+3) em{color:#bd5327}.row select{padding:4px 6px;color:#0d695f;font-weight:bold}
+.green{color:#086c65}.orange{color:#af4823}#history{max-height:618px;overflow:auto}
+#results article{margin:18px 0;padding:22px}#results img{display:block;width:100%;max-width:970px;margin:auto}
+#results .grid{grid-template-columns:1fr 1fr}a{color:#0c6b63}footer{padding-top:20px;color:#516b7a;font-size:13px}label{display:inline-block}
+@media(max-width:940px){.grid,#results .grid{grid-template-columns:1fr}#main .grid>article:nth-child(2){order:1}#history{max-height:310px}nav>div{padding:12px 4%}.upload{margin-left:0}}
+#results .filters{display:flex;gap:12px;flex-wrap:wrap}
+#results select{padding:5px 9px;border-color:#bdcecf;font-size:14px}
+#batchLabel{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#results .finding{color:#115952;margin:14px 0 12px;font-weight:600}
+#results .scroll{overflow-x:auto;margin-bottom:12px}
+#results table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;font-size:14px;white-space:nowrap}
+#results th,#results td{padding:10px;text-align:right;border-bottom:1px solid #e6edeb}
+#results thead th{background:#eff4f3;font-weight:600}
+#results th:first-child{text-align:left;position:sticky;left:0;z-index:1}
+#results tbody th{background:white}
+#results tbody tr:hover>*{background-color:#f2f8f7}
+#results td.peak{font-weight:700;color:#006257;background:#e2f3ee}
+#results .legend{font-size:13px;margin:3px 0}
+#results details{border-top:1px solid #e4ecea;margin-top:14px}
+#results summary{padding-top:13px;color:#0c6b63;font-weight:600}
+#results details img{margin-top:12px}
+#baselineNav{margin:16px 0}
+#results a{overflow-wrap:anywhere}
+@media(max-width:620px){
+ #results article{padding:14px;margin:14px 0}
+ #results .filters{gap:8px}
+ #results .filters label{font-size:13px}
+ #results select{padding:5px}
+ #results .scroll table,#results .scroll tbody{display:block}
+ #results thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #results tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
+ #results tbody th:first-child{position:static;grid-column:1/-1;background:#eff4f3;padding:6px}
+ #results td{display:flex;justify-content:space-between;padding:6px;font-size:13px}
+ #results td::before{content:attr(data-label);color:#536a70;font-size:12px;font-weight:400}
+ #results h1{font-size:23px}
+ #results .finding{font-size:14px}
+}
+</style>
+<style>
+/* 映单主界面。离线导出页由 charts.copy_page 内嵌本文件。 */
+:root{--ink:#102f37;--green:#087365;--orange:#bb4a25;--rule:#dee4de;--paper:#f6f5ef}
+body{background:var(--paper);color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+nav{background:#fffefa;color:var(--ink);border-bottom:1px solid var(--rule)}
+nav>div,main{max-width:1420px;padding-inline:4%}
+nav>div{gap:22px;min-height:70px}
+strong.logo{display:flex;gap:10px;align-items:center;color:var(--ink);letter-spacing:2px}
+nav button,nav a{font-weight:600;color:#586c70;text-decoration:none;border:0;padding:9px 6px;background:transparent;white-space:nowrap}
+nav button.on,nav a:hover,nav button:hover{color:var(--green);border-radius:0;border-color:var(--green)}
+nav a:hover{color:var(--ink)}
+button,input,select,.upload{border:1px solid #d6ddd9;color:var(--ink);font-size:14px;border-radius:8px;padding:7px 10px}
+nav button{border:0}
+nav button.on{border-bottom:3px solid var(--green)}
+.upload{background:#f2f6ef;margin-left:auto;color:#15584f;padding:8px 15px}
+.upload::before{content:"↑";margin-right:7px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #eb9e55;outline-offset:-3px}
+main{padding-top:22px}
+.hero{position:relative;background:#0e333a;isolation:isolate;overflow:hidden;border-radius:18px;color:#fffaf1;display:flex;align-items:center;min-height:216px}
+.hero svg{position:absolute;inset:0 0 0 auto;height:100%;width:74%;z-index:-2}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0e333a 26%,#0e333a90 44%,transparent 66%)}
+.feature{padding:23px 3.3%;width:60%;min-width:0}
+.eyebrow{font:600 13px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:2px;color:var(--green)}
+.feature .eyebrow{color:#ffce8b}
+.feature h1{font-size:clamp(27px,3.1vw,42px);line-height:1.4;margin:6px 0 0;letter-spacing:1.5px}
+.feature p,.feature h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feature p{color:#e0efea;font-size:14px}
+.featureNav{display:flex;align-items:center;gap:12px;margin-top:21px;font-size:13px}
+.featureNav button{background:transparent;color:white;border:1px solid #ffffff66;height:33px;width:33px;border-radius:50%;padding:0;font:22px/1 "Segoe UI",sans-serif}
+.featureNav #explain{background:#ffda9e;color:var(--ink);width:auto;height:37px;border-radius:8px;font:600 14px/1 "Microsoft YaHei",sans-serif;padding:0 15px;border:none;margin-right:8px}
+#spotPage{min-width:42px;text-align:center}
+.context{margin:22px 0 12px}
+.context h2{font-size:22px}
+#source{color:#536865;font-size:14px}
+.settings .row{min-height:0;padding:0;flex-wrap:wrap;gap:12px;border:none}
+.settings label{color:#4b6265;font-size:14px}
+.settings select{margin-left:3px;padding-right:4px}
+.settings #uid{width:75px}
+.settings .action{background:var(--green);padding-inline:17px;color:white;border-color:var(--green)}
+#reset{margin-left:auto}
+.alert{display:flex;align-items:center;gap:10px;margin:14px 0;background:#e2eee6;border-radius:9px;padding:6px 15px}
+#note{background:none;border:none;margin:0;padding:0;font-size:14px}
+#undo{background:none;border:none;white-space:nowrap;font-size:13px;font-weight:bold;color:#096959;margin-left:auto}
+#diff{margin:0 0 15px;font-size:14px}
+#diff summary{color:var(--green);font-weight:600}
+#changes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:7px;margin-top:10px}
+.change{display:flex;justify-content:space-between;padding:7px 12px;background:white;border:1px solid var(--rule);border-radius:9px;align-items:center;gap:8px}
+.change span{overflow-wrap:anywhere}
+.change strong{white-space:nowrap}
+#main .grid{grid-template-columns:minmax(0,.98fr) minmax(0,1.26fr) minmax(0,.83fr);gap:16px}
+#main .grid article:nth-child(2){grid-column:3;grid-row:1}
+#main .grid article:nth-child(3){grid-column:2;grid-row:1}
+article{border:1px solid var(--rule);border-radius:14px;box-shadow:0 3px 11px #20351504;min-width:0}
+header{min-height:0;padding:16px 18px;background:#fffefa;border-color:#e7e7df}
+header h2{font-size:18px}
+#basis strong{font-size:14px}
+#basis p{margin-top:2px}
+#history .row{min-height:62px}
+#history{max-height:620px}
+#history b,.inspect b{font-weight:600}
+#cf .row,#pop .row{padding:0;min-height:0}
+.inspect{width:100%;display:flex;text-align:left;align-items:center;gap:13px;border:none;border-radius:0;padding:13px 15px;min-height:67px}
+.inspect>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.inspect:hover{background:#f0f6f2;filter:none}
+.inspect em{font-weight:600;width:24px}
+.inspect small{display:block;margin-top:2px}
+.inspect .arrow{font-size:22px;color:#849993}
+#cf .row:nth-child(-n+3) em{color:var(--green)}
+#cf .row:first-child em,#pop .row:first-child em{border-bottom:2px solid}
+#basis .green,.green{color:#02695c}
+#results h1{margin-bottom:6px}
+#results .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#results .finding{font-size:16px}
+#results .legend{line-height:1.8}
+#pair{max-width:100%}
+.segment{display:grid;grid-template-columns:110px 1fr 160px 64px;align-items:center;gap:24px;margin:16px 0;font-size:14px}
+.segment strong:last-child{text-align:right}
+.stack,.counts{display:flex}
+.stack{height:14px;overflow:hidden;border-radius:6px;background:#f1f1ee}
+.stack .better{background:#158472}
+.stack .equal{background:#d8dfda}
+.stack .worse{background:#dc7644}
+.counts span{width:33%;text-align:right;font-weight:bold}
+.counts .better{color:#086753}
+.counts .equal{color:#617270}
+.counts .worse{color:#b74c19}
+dialog{width:min(640px,94vw);color:var(--ink);background:#fffefa;border:none;border-radius:17px;padding:28px;max-height:87vh;box-shadow:0 24px 80px #06212636;overflow-wrap:anywhere}
+dialog::backdrop{background:#0a2635a6}
+#closeDetails{float:right;border:0;background:var(--paper);width:36px;height:36px;font:23px/1 "Segoe UI",sans-serif}
+#filmTitle{font-size:24px;line-height:1.35;margin:12px 0 5px}
+#contributions{border-top:1px solid var(--rule);margin-top:18px;font-size:14px}
+#contributions h3{margin:16px 0 6px}
+.terms{margin:10px 0}
+.term{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:12px 2px;border-bottom:1px solid var(--rule)}
+.term small{grid-column:1/-1}
+.term span{font-weight:bold}
+@media(max-width:1150px){
+ .settings .row{gap:8px}
+ #reset{margin-left:0}
+ .settings select{margin-left:0}
+ .feature{width:65%}
+ #main .grid{grid-template-columns:minmax(0,1fr) minmax(0,1.22fr)}
+ #main .grid article:nth-child(2){grid-column:1;grid-row:2}
+ #main .grid article:nth-child(3){grid-column:2;grid-row:1/3}
+}
+@media(max-width:760px){
+ nav>div{gap:10px;padding:10px 4%}
+ strong.logo{font-size:19px;gap:6px;margin-right:0}
+ nav button,nav a{font-size:14px;padding:6px 3px}
+ nav .upload{font-size:12px;padding:5px 8px}
+ .hero svg{width:100%}
+ .hero::after{background:linear-gradient(90deg,#0e333aeb,#0e333a8a 60%,#0e333a25)}
+ .feature{padding:20px;width:95%}
+ .feature h1{font-size:28px}
+ #main .grid,#results .grid{grid-template-columns:minmax(0,1fr)}
+ #main .grid article:nth-child(n){grid-row:auto;grid-column:1}
+ #main .grid article:nth-child(2){order:1}
+ .settings .row{display:grid;grid-template-columns:1fr 1fr}
+ .settings label{display:flex;flex-direction:column;min-width:0;gap:3px}
+ .settings #uid{width:100%}
+ .settings button{align-self:end}
+ #reset{grid-column:1/-1}
+ .alert{align-items:start;flex-direction:column;gap:0;padding:10px}
+ #undo{padding:6px 0 0}
+ #undo:disabled{display:none}
+ .segment{grid-template-columns:1fr 115px 55px;gap:5px;font-size:13px}
+ .stack{grid-column:1/-1;grid-row:2;height:10px}
+ #results .finding{font-size:14px}
+ dialog{padding:20px}
+ #history{max-height:295px}
+}
+@media(max-width:550px){
+ nav>div{justify-content:space-between;gap:4px 8px}
+ nav .upload{order:0;margin:0}
+ nav #play,nav #stats,nav #labTab,nav #dbLink{order:1;text-align:center;flex:1 0 auto}
+ nav .logo{flex:1 0 38%}
+ .context{gap:3px}
+ main{padding-top:14px}
+ .hero{min-height:190px}
+ .hero svg{right:-25%;width:150%}
+ .feature p{font-size:13px}
+ .featureNav{gap:7px}
+ .feature{width:100%}
+ .featureNav #explain{padding:0 10px}
+ .featureNav button{flex-shrink:0}
+ .featureNav button:not(#explain){background:#0e333a8a}
+ #source{font-size:13px}
+}
+#neighborControl[hidden],#regularization[hidden],#labStatus[hidden]{display:none}
+#regularization{color:var(--green);font-size:14px;font-weight:600}
+#labFrame{border:0;display:block;width:100%;height:70vh;border-radius:16px}
+#labStatus,#fiveWarning{padding:16px;color:var(--orange)}
+#fiveHeading,#archiveHeading{font-size:16px;margin:0;overflow-wrap:anywhere}
+#fiveHeading{color:var(--green)}
+#archiveHeading{border-top:1px solid var(--rule);padding-top:20px;margin:22px 0 12px}
+#tryEase{background:var(--green);color:white}
+#labCompare{color:var(--green)}
+@media(max-width:420px){nav>div{column-gap:3px}nav button,nav a{font-size:13px}}
+#fivePanel .bar{margin-top:14px}
+#archiveMetrics>summary[hidden]{display:none}
+#archiveMetrics{margin:0}
+.archiveTag{display:inline-block;font-weight:400;font-size:12px;margin-left:12px;letter-spacing:0;color:#546c71}
+
+/* 片库与推荐共用的类型插画、片名和元数据 */
+#storageMode:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 15px;margin-bottom:14px;border:1px solid #b6dace;border-radius:12px;background:#e5f2ec;color:var(--green);font-weight:600;font-size:14px}
+#storageMode button{flex:none}
+#openCatalog{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+.context #source{margin-right:auto}
+.cover{--sun:hsl(calc(var(--tone) + 55) 90% 80%);position:relative;display:inline-flex;overflow:hidden;isolation:isolate;flex:0 0 auto;width:48px;aspect-ratio:2/3;border-radius:6px;background:linear-gradient(155deg,hsl(var(--tone) 47% 26%),hsl(calc(var(--tone) + 27) 46% 61%) 62%,#172832);box-shadow:inset 0 0 0 1px #0001}
+.cover:before,.cover:after,.cover i{content:'';position:absolute;display:block}
+.cover:before{border-radius:100%;width:48%;aspect-ratio:1;background:var(--sun);top:15%;left:37%}
+.cover:after{inset:0;background:linear-gradient(40deg,#112429,#273a3e);clip-path:polygon(0 57%,22% 47%,42% 59%,74% 41%,100% 51%,100% 100%,0 100%)}
+.cover i{inset:0;background:#fef6d87a;clip-path:polygon(0 48%,36% 34%,60% 52%,92% 37%,100% 45%,100% 100%,0 100%)}
+.cover[data-scene=orbit]{background:radial-gradient(at bottom right,hsl(var(--tone) 57% 55%),#182239 85%)}
+.cover[data-scene=orbit]:after{inset:15% 6% auto auto;height:17%;width:85%;border-radius:50%;clip-path:none;border:1px solid #fff9;background:none;transform:rotate(-32deg)}
+.cover[data-scene=orbit] i{background:radial-gradient(#fff9 .7px,transparent .8px) 0 0/11px 13px;clip-path:none}
+.cover[data-scene=city]:after{clip-path:polygon(0 38%,26% 38%,26% 56%,40% 56%,40% 46%,61% 46%,61% 29%,65% 29%,65% 19%,68% 19%,68% 29%,80% 29%,80% 58%,100% 58%,100% 100%,0 100%)}
+.cover[data-scene=city]:before{top:21%;left:20%}
+.cover span{position:absolute;left:0;bottom:0;padding:14% 0 8%;width:100%;text-align:center;font:600 10px/1.3 monospace;letter-spacing:1px;color:#ffffeb;z-index:2;background:linear-gradient(transparent,#071c27ad)}
+.nativeTitle{display:block;font-size:15px;font-weight:650;line-height:1.45}
+.nativeTitle + b,.nativeTitle + strong{font-size:13px;color:#486468;font-weight:500;line-height:1.35}
+.genreLine,.catalogRating{display:block;color:#587270;font-size:12px;margin:3px 0}
+.catalogRating{color:var(--green);font-weight:600}
+#cf .inspect{gap:9px;padding:14px 12px}
+#cf .inspect small{font-size:12px;line-height:1.45}
+#cf .inspect em{width:20px}
+#cf .inspect:focus-visible{outline-offset:-4px}
+#movieMeta{display:flex;gap:14px;margin:16px 0;align-items:center}
+#movieMeta .nativeTitle{font-size:20px}
+#movieMeta .genreLine{font-size:14px}
+#movieMeta .cover{width:62px}
+#catalogDialog{width:min(970px,95vw)}
+#closeCatalog{border:0;background:var(--paper);font-size:22px;line-height:1.1}
+#catalogNote{color:#546c71;font-size:13px;margin-top:6px}
+.catalogFilters,.impactControls,.filmCard{display:flex;align-items:center;gap:10px;min-width:0}
+.catalogFilters{margin:15px 0}
+.catalogFilters input,.impactControls select{flex:1;min-width:0}
+#catalogList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px;overflow:auto;max-height:50vh}
+.filmCard{text-align:left;background:white;padding:12px;border-radius:10px;overflow-wrap:anywhere}
+.filmCard:hover{background:#eaf3ed;border-color:var(--green)}
+.filmCard strong{display:block;line-height:1.4}
+.influence{padding:16px;background:#e8f3ee;border-radius:12px;margin-top:14px}
+.influence p{font-size:13px;margin-top:5px;color:#465f61}
+.impactControls{margin-top:10px}
+.impactControls button{background:var(--green);color:white}
+.impactResult:not(:empty){margin-top:12px;border-top:1px solid #c2d4cc;padding-top:10px}
+.impactResult strong{color:var(--green)}
+@media(max-width:820px){#catalogList{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){
+ #catalogList{grid-template-columns:minmax(0,1fr)}
+ #openCatalog{margin-top:6px}
+ .impactControls{gap:5px}
+ .impactControls button{padding-inline:7px}
+ #storageMode:not([hidden]){font-size:12px}
+ #cf .inspect{gap:7px;padding-inline:8px}
+ #cf .cover{width:40px}
+ #evidence td{font-size:12px;padding-inline:3px}
+}
+@media(max-width:550px){nav:has(#chooseZip[hidden]) .logo{flex-basis:100%;margin-bottom:3px}}
+#storageHelp{font-size:13px;margin-top:10px;color:var(--green)}
+#storageHelp p{color:#465f61;overflow-wrap:anywhere;margin:5px 0}
+
+</style>
+<nav><div>
+<strong class="logo"><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0b665b"/><path d="M6 11h20M12 5l-3 6m11-6-3 6m10-5-2 5" stroke="#f5e6c6" stroke-width="2"/><path d="M13 15l9 5-9 5Z" fill="#ffe4a3"/></svg>映单</strong>
+<button class="on" id="play">评分与推荐</button><button id="stats">实验结果</button>
+
+<button class="upload" id="chooseZip">导入 ml-100k.zip</button><input id="file" type="file" accept=".zip" hidden>
+</div></nav>
+<main>
+<section id="main">
+<div id="storageMode" hidden><span id="storageState" role="status"></span><button id="refreshState">重新读取</button></div>
+<div class="hero">
+<svg viewBox="0 0 800 260" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#338580"/><stop offset=".6" stop-color="#efbc82"/><stop offset=".88" stop-color="#f9ddac"/></linearGradient>
+  <linearGradient id="water" x2="0" y2="1"><stop stop-color="#629f8f"/><stop offset="1" stop-color="#134a52"/></linearGradient>
+  <linearGradient id="shade"><stop stop-color="#0e333a"/><stop offset="1" stop-color="#0e333a" stop-opacity="0"/></linearGradient>
+  <pattern id="ripples" width="97" height="17" patternUnits="userSpaceOnUse"><path d="M0 2h56m-23 5h12m16 0h20M16 14h16" fill="none" stroke="#ffedbe" opacity=".32"/></pattern>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h800v260H0z"/>
+ <circle cx="513" cy="107" r="67" fill="#ffdb94" opacity=".3"/>
+ <circle cx="513" cy="107" r="54" fill="#fff0bf"/>
+ <path fill="#ffebbc" opacity=".75" d="M258 57l90-6 39 2 73-1-57 4zm202 26 101-8 22 2 57-1-57 5zm142-50 63-6 80 2zM278 115l139-11 99 7z"/>
+ <path fill="#b87e5f" d="M0 47l192 7 92 33 37-2 30 22 82 11 83 38 109-36 84-10 91-31v117H0Z"/>
+ <path fill="#376866" d="M0 39l241 58 43-4 91 35 37 3 47 22 41 8 76-5 75-27 38-5 87-39 24 5v94H0Z"/>
+ <path fill="url(#water)" d="M0 160h800v100H0z"/><path fill="url(#ripples)" d="M0 160h800v100H0z"/>
+ <path fill="#ffde9c" d="M447 161h128l-99 5 67 3-57 2 73 3-91 4 67 3-28 1 53 4-97 1 78 9-56 3 29-6-64-4 48-5-75-6 61-4-28-5z"/>
+ <path d="M343 61q10-2 14 4 4-10 15-10m7 17q8-3 13 3 4-7 14-7m-77-18q4-2 8 2 1-5 9-6" stroke="#123c42" fill="none" stroke-width="2"/>
+ <g fill="#123e43">
+  <path d="M542 175l27-14 33-3 19-13 39 1 14-8 31-1 26-23 11 2 58-24v168h-57l-26-31-93-4-35-16 57-10-40-18Z"/>
+  <path d="M565 143l59-27v13z" fill="#fff3c1" opacity=".4"/>
+  <path d="M639 144l4-63h16l7 63z" fill="#f8e1b4"/><path d="M640 135l1-14h22l2 14zm2-35 1-12h16l1 12z" fill="#d35435"/>
+  <path d="M639 82h24v5h-24zm2-16 10-9 10 9zm1 0h18v16h-18z"/><path fill="#ffe9a2" d="M645 68h6v10h-6zm8 0h4v10h-4z"/>
+  <path d="M617 147v-16l14-13 13 13v16z" fill="#ffe3ae"/><path d="M612 132l18-16 17 16zm13 15v-12h6v12z"/>
+  <path d="M392 194h44l-7 7h-31zM417 149h2v47h-2z"/><path d="M415 153v37h-20zm6 14 12 23h-12z" fill="#ffefc3"/>
+ </g>
+ <path fill="#0c3037" d="M0 80l135 22 88 44 27 26 39 9 51 37 98 10 66 32H0Z"/>
+ <path fill="url(#shade)" d="M0 0h360v260H0z"/>
+</svg>
+<div class="feature">
+  <div class="eyebrow" id="spotTag"></div>
+  <h1 id="spotTitle"></h1><p id="spotReason"></p>
+  <div class="featureNav"><button id="explain">查看推荐依据</button>
+    <button id="prev" aria-label="上一部">‹</button><span id="spotPage"></span><button id="next" aria-label="下一部">›</button></div>
+</div>
+</div>
+<div class="bar context"><h2>评分与前 K 推荐</h2><small id="source"></small><button id="openCatalog">浏览片库 · 中文搜索</button></div>
+<div class="settings">
+<form class="row"><label>用户编号 <input id="uid" type="number" value="1" min="1" required></label>
+<button class="action">查询</button>
+<label>推荐模型 <select id="algorithm"><option>ItemCF</option><option>ItemCF-IUF</option><option>IUF-Weighted</option><option>EASE</option></select></label>
+<span id="regularization" hidden></span><label id="neighborControl">近邻 L <select id="neighbors"><option>5</option><option selected>10</option><option>20</option><option>40</option><option>80</option><option>150</option><option>300</option></select></label>
+<label>榜长 K <select id="limit"><option>5</option><option selected>10</option><option>20</option></select></label>
+<label>评分策略 <select id="weights" aria-label="评分策略">
+<option value="adaptive" selected>自适应加权</option><option value="binary">原始二值</option>
+<option value="raw">全评分加权</option><option value="centered">均值中心化</option>
+</select></label>
+<button type="button" id="reset">恢复评分</button></form></div>
+<div class="alert"><div id="note" role="status"></div>
+<button id="undo" disabled>撤销上次改分</button></div>
+<details id="diff" hidden><summary id="diffTitle"></summary><div id="changes"></div></details>
+<div class="grid">
+<article><header><div class="bar"><h2 id="who">评分历史</h2><select id="threshold" aria-label="最低评分"><option value="1">全部</option><option value="4">4 分及以上</option><option value="5">仅 5 分</option></select></div>
+<div class="searchbar">
+<select id="searchMode" aria-label="检索方式">
+<option value="auto">自动</option><option value="id">编号</option><option value="title">片名</option>
+</select>
+<input id="search" type="search" placeholder="纯数字查编号，其余查片名" aria-label="查找评分">
+</div><small id="count" aria-live="polite"></small></header><div id="history"></div></article>
+<article><header><h2 class="orange">热门榜</h2><p>按全体用户给出 4～5 分的次数排序。</p></header><div id="pop"></div></article>
+<article><header><h2 class="green">为你推荐</h2><div id="basis" aria-live="polite" aria-atomic="true"></div></header><div id="cf"></div></article>
+</div>
+<dialog id="catalogDialog" aria-labelledby="catalogHeading">
+<div class="bar"><h2 id="catalogHeading">电影片库</h2><button id="closeCatalog" aria-label="关闭片库">×</button></div>
+<p id="catalogNote"></p>
+<div class="catalogFilters"><input id="catalogQuery" type="search" aria-label="搜索片库" placeholder="中英文片名、年份、类型或 #编号"><select id="catalogGenre" aria-label="按类型筛选"><option value="">全部类型</option></select></div>
+<div id="catalogList"></div>
+<div class="bar"><button id="catalogPrev">上一页</button><span id="catalogCount" role="status"></span><button id="catalogNext">下一页</button></div>
+</dialog>
+<dialog id="details" aria-labelledby="filmTitle"><button id="closeDetails" aria-label="关闭详情">×</button>
+<div class="eyebrow" id="filmLabel"></div><h2 id="filmTitle"></h2>
+<div id="movieMeta"></div><p id="filmStats"></p><div id="contributions"></div></dialog>
+<footer>点击榜单片名查看推荐依据。两份榜单都排除已评分电影。改分只影响本页内存，刷新即恢复离线样例。可从 <a href="https://grouplens.org/datasets/movielens/100k/" target="_blank" rel="noopener">GroupLens</a> 下载官方压缩包后直接导入，全程在本机计算。</footer>
+<details id="storageHelp" hidden><summary>如何让改分在刷新后保留？</summary>
+<p>在项目的数据库实验目录运行 <code>python3 -B src/local_app.py</code>，打开终端显示的本机网址。Mac 也可双击“启动本地评分.command”。本机模式读取原始压缩包，把改分和推荐单独保存在 <code>.local/ratings.sqlite</code> 中。双击网页的临时改分不会导入。</p></details>
+</section>
+<section id="labPanel" hidden>
+<p id="labStatus" role="status">正在载入本地实验室…</p>
+<iframe id="labFrame" title="映单推荐实验室"></iframe>
+</section>
+<section id="results" hidden>
+<div class="bar"><h1>MovieLens 100K 实测结果</h1><small id="batchLabel"></small></div>
+<p id="studyNote">离线评估使用留出的测试评分。切换交互策略或改分不会改写实测结果。</p>
+<div id="study" hidden>
+<article>
+<div class="bar"><h2>前十推荐效果</h2><div class="filters">
+
+<label>划分 <select id="dataset"><option>ua</option><option>ub</option></select></label>
+<label>方案 <select id="profile"><option value="fixed10">固定 L = 10</option><option value="selected">验证集选参</option></select></label>
+</div></div>
+<div id="fivePanel" hidden>
+<div class="bar"><h3 id="fiveHeading"></h3><button id="tryEase">用当前用户试试 EASE</button></div>
+<p class="finding" id="fiveFinding" aria-live="polite"></p>
+<div class="scroll" role="region" aria-label="五模型评测" tabindex="0"><table id="fiveTable"><tbody></tbody></table></div>
+<p class="legend">五个模型在同一批次重新评测。ua 和 ub 分别从各自训练集中留出验证评分选参。EASE 用 4～5 分训练，同一划分的两种方案共用 λ，L 只控制近邻模型。交互评分策略不改变本表。</p>
+</div>
+<details id="currentPlots" hidden><summary>查看当前划分的指标与选参图</summary>
+<div class="grid"><img id="fiveTestPlot" alt="五模型测试指标"><img id="fiveValidationPlot" alt="当前划分验证集选参"></div></details>
+<p id="fiveWarning" hidden></p>
+<details id="archiveMetrics" open><summary id="archiveHeading" hidden></summary>
+<p class="finding" id="modelFinding" aria-live="polite"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="模型指标，可横向滚动">
+<table id="modelTable" aria-label="前十推荐指标"><thead><tr><th>模型</th><th>参数</th><th>命中</th><th>精确率</th><th>召回率</th><th>NDCG</th><th>覆盖率</th><th>覆盖电影</th></tr></thead><tbody></tbody></table></div>
+<p class="legend" id="modelLegend"></p>
+<p class="legend">NDCG 更看重靠前的命中。L 表示每部电影保留的近邻数，热门榜无需近邻。<span id="validationRule"></span></p>
+<details><summary>查看指标与选参图</summary><div class="grid">
+<img id="testPlot" alt="各模型的前十推荐指标"><img id="validationPlot" alt="验证集上的参数与推荐效果">
+</div></details></details>
+</article>
+<article id="evidence" hidden>
+<div class="bar"><h2>哪些评分改变了推荐？</h2><small id="evidenceSource"></small></div>
+<p class="legend">固定近邻数 10，EASE 使用 λ=300。对至少有两条有效输入的个性化首推，分别屏蔽最大正贡献和随机另一条输入，比较原电影失去第一名的比例。热门榜没有个人贡献。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="解释与稳定性"><table id="evidenceTable"><thead><tr><th>模型</th><th>关键项</th><th>随机项</th><th>5% Jaccard</th><th>5% RBO</th><th>10% Jaccard</th><th>10% RBO</th></tr></thead><tbody></tbody></table></div>
+<p class="legend">稳定性实验随机移除 5% 或 10% 的训练评分后重新训练，仍排除原本已评影片。Jaccard 比较前十影片集合，RBO 更重视靠前的名次（p=0.9）。按电影实体比较，取三个随机种子的平均值，数值越高表示榜单越稳定。</p>
+</article>
+<article id="paired" hidden>
+<div class="bar"><h2>哪些用户受益？</h2><select id="pair" aria-label="模型配对"></select></div>
+<div id="pairReport" aria-live="polite"></div>
+</article>
+<article id="weightStudy" hidden>
+<div class="bar"><h2>评分权重对照</h2><strong id="weightSplit" class="green"></strong></div>
+<p class="legend">沿用上方划分，固定 ItemCF 和 10 个近邻。每行只改变历史评分的权重，与上方的近邻选参相互独立。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="四种评分策略指标">
+<table id="weightTable"><thead><tr><th>评分策略</th><th>命中</th><th>精确率</th><th>召回率</th><th>NDCG</th><th>覆盖电影</th><th>热门补位</th></tr></thead><tbody></tbody></table></div>
+<p class="legend">交互默认用自适应加权。没有 4～5 分时，按评分相对个人均分的高低计算偏好。热门补位统计全部 943 人榜单中的补位总数。</p>
+</article>
+<article id="performance">
+<div class="bar"><h2>C11 评分检索性能</h2><div class="filters">
+<label>评分数 <select id="size"><option value="10000">1 万</option><option value="50000">5 万</option><option value="100000" selected>10 万</option></select></label>
+<label>负载 <select id="workload"><option value="independent">独立操作</option><option value="mixed">混合操作</option></select></label>
+</div></div>
+<p class="finding" id="storeFinding" aria-live="polite"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="四种结构的耗时与内存，可横向滚动">
+<table id="storeTable" aria-label="整批耗时中位数，单位为毫秒"><thead><tr><th>数据结构</th><th>构建</th><th>点查</th><th>筛选</th><th>改分</th><th>热门前十</th><th>内存 (MiB)</th></tr></thead><tbody></tbody></table></div>
+<p class="legend">时间单位为毫秒，取预热后 10 轮的整批耗时中位数。每轮构建 1 次，点查和改分各 50,000 次，筛选 100 次，取前十 50 次。内存只计常驻数组。</p>
+<details><summary>查看各规模耗时与内存图</summary>
+<img id="timingPlot" alt="三种数据规模的四结构耗时"><img id="memoryPlot" alt="常驻内存对照">
+</details>
+</article>
+</div>
+<div id="baselineNav" hidden>
+  <a id="baselineLink">打开历史两结构、两模型基线网页 ↗</a>
+</div>
+
+<div id="baseOnly"></div>
+</section>
+<template id="baseTemplate">
+<div class="grid"><article><h2>前十推荐的召回率<span id="gain"></span> 个百分点</h2><img src="./test.png" alt="两种算法的准确率及召回率"><p><span id="users"></span> 名有效用户中，<span id="better"></span> 人命中更多，<span id="equal"></span> 人持平，<span id="worse"></span> 人命中更少。</p></article>
+<article><h2>验证集选出 <span id="best"></span> 个近邻</h2><img src="./validation.png" alt="验证集调参"><p>对每位用户留出约两成训练评分调参。最终只用官方测试集评价选定方案。</p></article></div>
+<article><h2>哈希表加快精确查询和更新，全量筛选仍需遍历</h2><p>同机<span id="trials"></span>轮中位数。左列使用对数轴，所有时间均为整批操作的耗时。</p><img src="./timing.png" alt="四项计时"></article>
+<article><h2>十万条记录的存储开销<span id="memory"></span></h2><img src="./memory.png" alt="结构空间"><p>按实际容量计算记录、节点与桶数组，不含运行库及临时变量。</p></article>
+</template>
+</main>
+<script src="./summary.js"></script>
+
+<script>
+'use strict';
+
+// X 是高分用户 × 物品矩阵。用 Woodbury 恒等式在用户侧求解，
+// 不随网页分发原始评分或 1682 × 1682 的预训练系数。
+function fitEase(fans, lambda) {
+  if (!Number.isFinite(lambda) || lambda <= 0) throw RangeError('EASE 正则项必须为正数');
+  const users = new Map();
+  const columns = fans.map(group => Int32Array.from(group, u => {
+    if (!users.has(u)) users.set(u, users.size);
+    return users.get(u);
+  }));
+  const n = users.size;
+  const matrix = () => Array.from({length:n}, () => new Float64Array(n));
+  const lower = matrix(), inverse = matrix();
+  for (let i=0; i<n; i++) lower[i][i] = lambda;
+  for (const column of columns) {
+    for (const u of column) for (const v of column) lower[u][v]++;
+  }
+  // Cholesky 分解 G = LLᵀ。前代得到 T = L⁻¹。
+  for (let i=0; i<n; i++) {
+    const row = lower[i], t = inverse[i];
+    t[i] = 1;
+    for (let j=0; j<=i; j++) {
+      const other = lower[j];
+      let sum = 0;
+      for (let k=0; k<j; k++) sum += row[k]*other[k];
+      row[j] = j===i ? Math.sqrt(row[j]-sum) : (row[j]-sum)/other[j];
+      if (j!==i) {
+        const prev = inverse[j], scale = row[j];
+        for (let k=0; k<=j; k++) t[k] -= scale*prev[k];
+      }
+    }
+    for (let k=0; k<=i; k++) t[k] /= row[i];
+  }
+  // 复用内存存放 G⁻¹ = TᵀT，只累加下三角。
+  lower.forEach(row => row.fill(0));
+  for (let i=0; i<n; i++) {
+    const t = inverse[i];
+    for (let j=0; j<=i; j++) {
+      const row = lower[j], scale = t[j];
+      for (let k=0; k<=j; k++) row[k] += scale*t[k];
+    }
+  }
+  for (let i=0; i<n; i++) for (let j=0; j<i; j++) lower[j][i] = lower[i][j];
+
+  // H = XᵀG⁻¹X，非对角 B[i,j] = H[i,j] / (1-H[j,j])。只物化用到的行。
+  const denom = columns.map(col => {
+    let d = 1;
+    for (const u of col) for (const v of col) d -= lower[u][v];
+    if (!(d>0)) throw Error('EASE 系数异常');
+    return d;
+  });
+  const cache = new Map();
+  return i => {
+    if (cache.has(i)) return cache.get(i);
+    const projection = new Float64Array(n), result = new Float64Array(columns.length);
+    for (const u of columns[i]) {
+      const row = lower[u];
+      for (let k=0; k<n; k++) projection[k] += row[k];
+    }
+    for (let j=1; j<columns.length; j++) {
+      if (j===i) continue;
+      let dot = 0;
+      for (const v of columns[j]) dot += projection[v];
+      result[j] = dot/denom[j];
+    }
+    cache.set(i,result);
+    return result;
+  };
+}
+
+</script>
+
+<script>
+// 离线检索别名，按 MovieLens 原编号索引。第一项供展示，后续项仅参与匹配。
+const localTitles = {
+1:'玩具总动员|反斗奇兵',2:'黄金眼|007之黄金眼',3:'四个房间',4:'矮子当道',5:'复制杀人魔',6:'摇啊摇，摇到外婆桥',
+7:'十二猴子|12猴子',8:'小猪宝贝|小猪巴比',9:'死囚漫步',10:'理查三世',11:'七宗罪',12:'非常嫌疑犯|普通嫌疑犯',
+13:'非强力春药',14:'邮差',15:'生命因你动听',16:'法国扭结',17:'杀出个黎明',18:'白气球',19:'安东尼娅家族',
+20:'天使与昆虫',21:'布偶金银岛历险记',22:'勇敢的心',23:'出租车司机|计程车司机',24:'红番区',25:'鸟笼',
+26:'麦克马伦兄弟',27:'绝地战警',28:'阿波罗13号|阿波罗十三号',29:'永远的蝙蝠侠',30:'白日美人',31:'红潮风暴',
+32:'漫画大师罗伯特·克鲁伯',33:'杀人三步曲',34:'玩尽末世纪',35:'人鱼的童话2',36:'疯狂的爱',37:'娜嘉',38:'网络惊魂',
+39:'末世纪暴潮',40:'艳倒群雌',41:'阿呆闯学堂',42:'疯狂店员',43:'叛逆性骚扰',44:'热泪伤痕',45:'饮食男女',
+46:'性感俱乐部',47:'艾德·伍德',48:'篮球梦',49:'爱神有约',50:'星球大战|星战|新希望',51:'燃情岁月',52:'疯狂的乔治王',
+53:'天生杀人狂',54:'极度恐慌',55:'这个杀手不太冷|杀手莱昂',56:'低俗小说|黑色追缉令',58:'机智问答',62:'星际之门',
+64:'肖申克的救赎|肖申克救赎|刺激1995|月黑高飞',66:'二见钟情',68:'乌鸦',69:'阿甘正传',70:'四个婚礼和一个葬礼',
+71:'狮子王',72:'变相怪杰|摩登大圣',73:'赌侠马华力',77:'糖衣陷阱',79:'亡命天涯',82:'侏罗纪公园',83:'无事生非',
+86:'长日将尽|告别有情天',87:'天生小棋王',88:'西雅图未眠夜',89:'银翼杀手',91:'圣诞夜惊魂',94:'小鬼当家',95:'阿拉丁',
+96:'终结者2：审判日|终结者二',97:'与狼共舞',98:'沉默的羔羊',99:'白雪公主和七个小矮人',100:'冰血暴|法戈',
+109:'神秘科学影院3000',111:'爱情叩应',117:'勇闯夺命岛|石破天惊',118:'龙卷风',121:'独立日|天煞地球反击战',124:'孤星',
+125:'不一样的本能',127:'教父',129:'惊世狂花',132:'绿野仙踪',133:'乱世佳人|飘',134:'公民凯恩',135:'2001太空漫游',
+137:'狂宴',143:'音乐之声',144:'虎胆龙威',147:'特工狂花',148:'黑夜幽灵',150:'摇摆者',151:'欢乐糖果屋|查理和巧克力工厂',
+153:'一条叫旺达的鱼',154:'万世魔星',156:'落水狗',157:'野战排',161:'壮志凌云',164:'深渊',168:'巨蟒与圣杯',
+169:'超级无敌掌门狗：引鹅入室|错误的裤子',172:'星球大战：帝国反击战|星战',173:'公主新娘',174:'夺宝奇兵|法柜奇兵',
+175:'妙想天开|巴西',176:'异形2',177:'黄金三镖客|好家伙坏家伙丑家伙',179:'发条橙',180:'现代启示录',181:'星球大战：绝地归来|星战',
+182:'好家伙|盗亦有道',183:'异形',185:'惊魂记',186:'福禄双霸天',187:'教父2|教父二',188:'全金属外壳',191:'莫扎特传',
+193:'太空先锋',194:'骗中骗',195:'终结者',196:'死亡诗社|春风化雨',197:'毕业生',198:'尼基塔',199:'桂河大桥',200:'闪灵',
+202:'土拨鼠之日|偷天情缘',203:'不可饶恕',204:'回到未来',205:'巴顿将军',208:'新科学怪人',209:'摇滚万万岁',
+210:'夺宝奇兵3：圣战奇兵',211:'陆军野战医院',213:'看得见风景的房间',215:'梦幻之地',216:'当哈利遇到莎莉|当哈里遇见莎莉',
+218:'恐怖角',222:'星际旅行8：第一类接触|星际迷航',223:'弹簧刀',226:'虎胆龙威2',227:'星际旅行6：未来之城|星际迷航',
+228:'星际旅行2：可汗怒吼|星际迷航',229:'星际旅行3：石破天惊|星际迷航',230:'星际旅行4：抢救未来|星际迷航',
+231:'蝙蝠侠归来',234:'大白鲨',235:'火星人玩转地球',237:'甜心先生|征服情海',238:'抚养亚利桑纳',239:'通天神偷',
+240:'瘪四与大头蛋',241:'最后的莫希干人',243:'野蛮城市',245:'与魔鬼同行',246:'猜情寻',248:'这个杀手将有难',
+249:'王牌大贱谍',250:'第五元素',252:'侏罗纪公园2：失落的世界',255:'我最好朋友的婚礼',257:'黑衣人|黑超特警组',
+258:'超时空接触|接触未来',259:'森林泰山',260:'黑洞表面',265:'猎杀红色十月',269:'光猪六壮士|一脱到底',
+270:'千钧一发|变种异煞',271:'星河战队',272:'心灵捕手|骄阳似我',273:'盗火线',274:'新龙凤配',275:'理智与情感',
+276:'离开拉斯维加斯',281:'狂野之河',282:'杀戮时刻',283:'爱玛',284:'锡杯',285:'秘密与谎言',286:'英国病人|英伦情人',
+288:'惊声尖叫',289:'贝隆夫人',291:'绝对权力',293:'忠奸人',294:'大话王',297:'养蜂人家',298:'变脸',300:'空军一号',
+301:'新郎向后跑',302:'洛城机密|洛杉矶机密',304:'伴你高飞',307:'魔鬼代言人',310:'造雨人',313:'泰坦尼克号|铁达尼号',
+315:'纳粹追凶',316:'尽善尽美',318:'辛德勒的名单|舒特拉的名单',319:'人人都说我爱你',321:'母亲',322:'白宫谋杀案',
+323:'天崩地裂',325:'欲望号快车',326:'魔鬼女大兵',327:'警察帝国',328:'连锁阴谋',332:'惊唇劫',333:'心理游戏',
+340:'不羁夜',346:'危险关系|杰基布朗',347:'摇尾狗',357:'飞越疯人院',358:'再生侠',367:'独领风骚',385:'真实的谎言',
+393:'窈窕奶爸',402:'人鬼情未了',403:'蝙蝠侠',405:'碟中谍|不可能的任务',408:'超级无敌掌门狗：剃刀边缘',410:'王牌保龄球',
+411:'肥佬教授',418:'灰姑娘|仙履奇缘',419:'欢乐满人间',423:'外星人E.T.|外星人',427:'杀死一只知更鸟',431:'高地人',
+432:'幻想曲',433:'希德姐妹帮',435:'虎豹小霸王',443:'群鸟',451:'油脂',455:'警察故事4：简单任务',462:'恰似水之于巧克力',
+471:'生死豪情',472:'龙之心',474:'奇爱博士',475:'猜火车',476:'前妻俱乐部',479:'迷魂记',480:'西北偏北',482:'热情似火',
+483:'卡萨布兰卡|北非谍影',484:'马耳他之鹰',496:'生活多美好|风云人物',498:'非洲女王号',508:'性书大亨',511:'阿拉伯的劳伦斯',
+512:'柏林苍穹下',514:'安妮·霍尔',515:'从海底出击',523:'铁窗喋血',527:'甘地传',531:'闪亮的风采',546:'断箭',
+550:'虎胆龙威3',559:'夜访吸血鬼',566:'燃眉追击',568:'生死时速',582:'钢琴课',588:'美女与野兽',591:'一级恐惧',
+596:'钟楼怪人',597:'蒸发密令',603:'后窗',628:'沉睡者',651:'光荣战役',654:'唐人街',655:'伴我同行',657:'谍网迷魂',
+660:'油炸绿番茄',678:'活火熔城',684:'火线狙击',685:'最高危机',690:'西藏七年',692:'美国总统',705:'雨中曲',
+732:'冒牌总统',735:'费城故事',739:'风月俏佳人',742:'赎金',748:'圣徒',751:'007之明日帝国',756:'新岳父大人2',
+763:'球场古惑仔',845:'挡不住的奇迹',879:'末日戒备',1016:'空中监狱',1028:'斗气老顽童2',1047:'丈夫一箩筐'
+};
+
+</script>
+<script>
+'use strict';
+
+const genres='未知 动作 冒险 动画 儿童 喜剧 犯罪 纪录 剧情 奇幻 黑色电影 恐怖 歌舞 悬疑 爱情 科幻 惊悚 战争 西部'.split(' ');
+let catalog=[], indexPage=0;
+const cleanText=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s·.,，。:：'’!！?？()（）-]/gu,'');
+
+function indexFilms(items){
+  catalog=titles.map((name,m)=>{
+    const parts=items?.[m];
+    const names=real?(localTitles[entity[m]]||localTitles[m]||'').split('|'):[];
+    const tags=parts?parts.slice(5).flatMap((v,i)=>v==='1'?[genres[i]]:[]):[];
+    const year=name.match(/\((\d{4})\)$/)?.[1]||'';
+    return {id:m,zh:names[0],year,tags,date:parts?.[2]||'',
+      text:[name,...names,...tags].map(cleanText).join(' ')};
+  });
+  indexPage=0;
+  el('catalogQuery').value='';
+  el('catalogGenre').value='';
+  el('catalogGenre').disabled=!real;
+  el('catalogNote').textContent=real?'全库支持原片名、编号、年份和中文类型检索。'+
+    catalog.filter(f=>f.zh).length+' 个编号收录了中文检索别名。':'当前是自制样例。导入本机 ml-100k.zip 后可浏览完整片库。';
+}
+
+function matchesFilm(id,text){
+  const q=cleanText(text);
+  // 年份和纯数字片名只使用原始片名字段，避免别名“刺激1995”误命中年份。
+  if(/^\d+$/.test(q))return titles[id].includes(q);
+  return !!q&&catalog[id].text.includes(q);
+}
+
+function cover(m){
+  const film=catalog[m],art=node('span','','cover');
+  art.setAttribute('aria-hidden','true');
+  const type=film.tags.find(t=>['科幻','战争','悬疑','爱情','恐怖','动画','西部'].includes(t))||film.tags[0];
+  art.dataset.scene=['科幻','奇幻','动画'].includes(type)?'orbit':
+    ['犯罪','黑色电影','悬疑','恐怖','惊悚'].includes(type)?'city':'ridge';
+  art.style.setProperty('--tone',String((m*67+113)%360));
+  art.append(node('i',''),node('span',film.year||String(m).padStart(2,'0')));
+  return art;
+}
+
+function decorateFilm(box,m){
+  const f=catalog[m];
+  if(f.zh)box.prepend(node('span',f.zh,'nativeTitle'));
+  if(f.tags.length)box.append(node('span',f.tags.slice(0,3).join(' · '),'genreLine'));
+}
+
+function describeFilm(m){
+  const f=catalog[m],info=node('div','');
+  if(f.zh)info.append(node('strong',f.zh,'nativeTitle'));
+  info.append(node('span',f.tags.join(' · ')||'教学样例','genreLine'));
+  if(f.date)info.append(node('span','上映记录 '+f.date,'genreLine'));
+  el('movieMeta').replaceChildren(cover(m),info);
+}
+
+function renderCatalog(page=0){
+  const query=el('catalogQuery').value.trim(),genre=el('catalogGenre').value;
+  const numeric=/^#?\d+$/.test(query);
+  const matches=catalog.slice(1).filter(f=>(!genre||f.tags.includes(genre))&&
+    (!query||numeric&&f.id===Number(query.replace('#',''))||!query.startsWith('#')&&matchesFilm(f.id,query)));
+  // 先按原编号检索，再按实体分页。明确输入 #编号时保留用户要找的记录。
+  const byEntity=new Map(),history=rows.get(user);
+  for(const film of matches){
+    const key=entity[film.id], previous=byEntity.get(key);
+    if(!previous||(!history.has(previous.id)&&history.has(film.id)))byEntity.set(key,film);
+  }
+  const hits=[...byEntity.values()];
+  const size=12, pages=Math.max(1,Math.ceil(hits.length/size));
+  indexPage=Math.min(Math.max(0,page),pages-1);
+  el('catalogCount').textContent=hits.length+' 部 · '+(indexPage+1)+' / '+pages;
+  el('catalogPrev').disabled=!indexPage;
+  el('catalogNext').disabled=indexPage+1===pages;
+  const list=el('catalogList');
+  list.replaceChildren();
+  for(const {id:m} of hits.slice(indexPage*size,(indexPage+1)*size)){
+    const button=node('button','','filmCard'),copy=node('span','');
+    button.dataset.id=m;
+    copy.append(node('strong',titles[m]));
+    decorateFilm(copy,m);
+    const rating=history.get(m);
+    copy.append(node('span','#'+m+' · '+(rating?'我的评分 '+rating:'未评分'),'catalogRating'));
+    button.append(cover(m),copy);
+    button.onclick=()=>{
+      const hot=current.hot.includes(m), personal=current.cf.includes(m);
+      explain(m,hot&&!personal,!hot&&!personal);
+    };
+    list.append(button);
+  }
+  if(!hits.length)list.append(node('p','没有匹配影片，可尝试原片名或更换类型。'));
+  list.scrollTop=0;
+}
+
+function setupCatalog(){
+  const select=el('catalogGenre');
+  for(const g of genres)select.add(new Option(g,g));
+  el('openCatalog').onclick=()=>{
+    renderCatalog(indexPage);
+    el('catalogDialog').showModal();
+    el('catalogQuery').focus();
+  };
+  el('closeCatalog').onclick=()=>el('catalogDialog').close();
+  el('catalogQuery').oninput=select.onchange=()=>renderCatalog();
+  el('catalogQuery').onkeydown=e=>{
+    if(e.key==='Escape'){e.preventDefault();el('catalogDialog').close()}
+  };
+  el('catalogPrev').onclick=()=>renderCatalog(indexPage-1);
+  el('catalogNext').onclick=()=>renderCatalog(indexPage+1);
+}
+
+// 一次只屏蔽一条输入，保留训练系数、已有权重、已评集合与同片规则。
+function checkInfluence(m,terms){
+  const box=node('div','','influence');
+  const sorted=terms.slice().sort((a,b)=>b.value-a.value||a.id-b.id);
+  const pick=node('select','');
+  pick.setAttribute('aria-label','屏蔽的历史评分');
+  for(const [i,t] of sorted.entries()){
+    pick.add(new Option((i===0?'最大正贡献 · ':'')+titles[t.id]+' · '+(t.value>0?'+':'')+t.value.toFixed(4),t.id));
+  }
+  const run=node('button','试算一次'),report=node('div','','impactResult');
+  report.setAttribute('aria-live','polite');
+  const controls=node('div','','impactControls');
+  controls.append(pick,run);
+  box.append(node('strong','如果不计这条评分？'),node('p','只屏蔽它对所有候选的贡献。保留当前模型、其他权重和已评过滤，不保存改动。'),controls,report);
+  pick.onchange=()=>report.replaceChildren();
+  run.onclick=()=>{
+    const id=Number(pick.value), next=rank(statsCache,el('weights').value,null,id);
+    const old=current.cf.indexOf(m),at=next.cf.indexOf(m);
+    const same=next.cf.find(n=>entity[n]===entity[m]);
+    const oldSet=new Set(current.cf.map(j=>entity[j]));
+    const entered=next.cf.filter(j=>!oldSet.has(entity[j]));
+    const position=at<0?'跌出前 '+current.limit:'第 '+(at+1)+' 名'+(at>=next.personal?'（热门补位）':'');
+    const raw=current.scores[m]-terms.find(t=>t.id===id).value;
+    report.replaceChildren(node('strong','第 '+(old+1)+' 名 → '+position),
+      node('p','净得分 '+current.scores[m].toFixed(6)+' → '+raw.toFixed(6)+
+        (raw<=1e-12?'，不再有正分。':'。')+(same&&same!==m?'同片编号 #'+same+' 仍在榜内。':'')),
+      node('p',entered.length?'新进入榜单：'+entered.map(j=>titles[j]).join('、'):'没有新影片进入榜单。'));
+    report.dataset.rank=String(at+1);
+    report.dataset.score=String(raw);
+  };
+  return box;
+}
+
+function showEvidence(split){
+  const e=window.movieEvidence;
+  if(!e||!el('evidence'))return;
+  const panel=el('evidence'),body=el('evidenceTable').tBodies[0];
+  const pct=v=>(100*v).toFixed(2)+'%';
+  const rows=[];
+  for(const method of ['Popular','ItemCF','ItemCF-IUF','IUF-Weighted','EASE']){
+    const key=split+'_'+method,impact=e.impact?.[key];
+    const five=e.stable?.[key+'_5'],ten=e.stable?.[key+'_10'];
+    if(![five,ten,...(method==='Popular'?[]:[impact])].every(r=>Array.isArray(r)&&r.length===2&&r.every(x=>Number.isFinite(x)&&x>=0&&x<=1))){
+      panel.hidden=true;return;
+    }
+    rows.push([method,...(impact?impact.map(pct):['—','—']),...five.map(pct),...ten.map(pct)]);
+  }
+  body.replaceChildren();
+  for(const [method,...values] of rows){
+    const tr=body.insertRow();
+    tr.append(node('th',method));
+    values.forEach((v,i)=>{
+      const td=tr.insertCell();
+      td.textContent=v;
+      td.dataset.label=el('evidenceTable').tHead.rows[0].cells[i+1].textContent;
+    });
+  }
+  el('evidenceSource').textContent=split+' · '+e.source+' · 独立实验';
+  panel.hidden=false;
+}
+
+</script>
+
+<script>
+'use strict';
+
+// 以下状态只在当前网页中生效。每个用户有独立的改分历史。
+const edits = new Map(), likeCounts = new WeakMap();
+let current, spot = 0;
+
+function likeCount(h) {
+  if (!likeCounts.has(h)) likeCounts.set(h, [...h.values()].filter(r => r >= 4).length);
+  return likeCounts.get(h);
+}
+
+function remember(movie, rating) {
+  if (!edits.has(user)) edits.set(user, []);
+  edits.get(user).push({movie, rating});
+}
+
+function setupStudio() {
+  el('undo').onclick = () => {
+    const step = edits.get(user)?.pop();
+    if (!step) return;
+    editRating(rows.get(user), step.movie, step.rating);
+    render('《' + titles[step.movie] + '》已撤销至 ' + step.rating + ' 分。');
+  };
+  el('next').onclick = () => showSpot(spot + 1);
+  el('prev').onclick = () => showSpot(spot - 1);
+  el('explain').onclick = () => explain(current.cf[spot], false);
+  el('closeDetails').onclick = () => el('details').close();
+}
+
+function showSpot(index) {
+  const {cf, personal, why, votes, method} = current;
+  spot = cf.length ? (index + cf.length) % cf.length : 0;
+  const m = cf[spot];
+  el('spotTag').textContent = !m ? '评分片库' :
+    (spot < personal ? method + '   /   个性化推荐' : '高分热度   /   热门补位');
+  el('spotTitle').textContent = m ? titles[m] : '已评完全部影片';
+  el('spotTitle').title = el('spotTitle').textContent;
+  if (m && catalog[m]?.zh) el('spotTag').append('   /   '+catalog[m].zh);
+  el('spotReason').textContent = !m ? '切换用户，查看另一份片单。' :
+    spot < personal ? '主要来自你对《' + titles[why[m]] + '》的 ' + rows.get(user).get(why[m]) + ' 分评价' :
+    '共有 ' + votes[m] + ' 人给出 4 分或 5 分';
+  el('spotPage').textContent = cf.length ? (spot + 1) + ' / ' + cf.length : '';
+  el('prev').disabled = el('next').disabled = cf.length < 2;
+  el('explain').disabled = !m;
+}
+
+// 复用实际入选的前 L 个近邻，保留中心化产生的负项，不能只累加正贡献。
+function explainTerms(m, result) {
+  const terms = [];
+  const {votes, neighbors, fans} = statsCache;
+  for (const [id, weight] of result.pref.weights) {
+    if (result.method === 'EASE') {
+      const coefficient = statsCache.ease(id)[m];
+      if (coefficient) terms.push({id, weight, coefficient, value: weight * coefficient});
+      continue;
+    }
+    const key = result.method === 'ItemCF' ? id : -id;
+    const edge = neighbors.get(key)?.slice(0, result.L).find(([j]) => j === m);
+    if (!edge) continue;
+    let co = 0;
+    for (const h of fans[id]) if (fans[m].has(h)) co++;
+    const similarity = edge[1];
+    terms.push({id, weight, co, similarity, value: weight * similarity,
+      denominator: Math.sqrt(votes[id] * votes[m])});
+  }
+  return terms;
+}
+
+function explain(m, popular, browsing=false) {
+  if (!m) return;
+  const {hot, cf, personal, scores, method, votes, L} = current;
+  const index = (popular ? hot : cf).indexOf(m);
+  describeFilm(m);
+  const fallback = !popular && index >= personal;
+  const info = el('contributions');
+  info.replaceChildren();
+  el('filmLabel').textContent = browsing ? '片库 · 编号 '+m : (popular ? '热门榜' : fallback ? '热门补位' : method) +
+    ' · 第 ' + (index + 1) + ' 名 · 编号 ' + m;
+  el('filmTitle').textContent = titles[m];
+  const aliases = entity.flatMap((id, j) => id === entity[m] && j !== m ? [j] : []);
+  const ratings = [...rows.values()].map(h => h.get(m)).filter(Boolean);
+  el('filmStats').textContent = ratings.length + ' 人评分 · ' + votes[m] + ' 人给出高分' +
+    (ratings.length ? ' · 均分 ' + (ratings.reduce((x,y) => x + y, 0) / ratings.length).toFixed(2) : '') +
+    (aliases.length ? ' · 同片编号 ' + aliases.join('、') + '，榜单只显示一次' : '');
+  if (browsing) {
+    const r=rows.get(user).get(m);
+    info.append(node('h3',r?'我的评分 · '+r+' 分':'当前用户尚未评分'));
+    if(r){
+      const open=node('button','定位到评分历史');
+      open.onclick=()=>{
+        el('details').close();el('catalogDialog').close();clearFilter();
+        el('search').value=String(m);applyFilter();
+        el('history').querySelector('select')?.focus();
+      };
+      info.append(open);
+    }
+  } else if (popular || fallback) {
+    info.append(node('h3', votes[m] + ' 次高分'));
+    info.append(node('p', (fallback ? '有正贡献的未评影片不足，按热度补齐剩余名额。' : '') +
+      '按 4～5 分人数降序排列，同票取编号较小的电影。两份榜单均排除已评影片并按同片去重。'));
+  } else {
+    const terms = explainTerms(m, current);
+    const iuf = method !== 'ItemCF';
+    info.append(node('h3', '推荐得分 ' + scores[m].toFixed(6) + '  ·  ' + terms.length + ' 项贡献'));
+    if (method === 'EASE') {
+      info.append(node('p', '每项贡献 = 历史权重 × EASE 学习系数。用 4～5 分训练，正则项 λ = ' +
+        easeLambda + '。不截断近邻，也不使用影片自身来预测它。'));
+    } else info.append(node('p', '只有把本片排进前 ' + L + ' 个近邻的历史影片才参与计算。' +
+      '每项贡献 = 历史权重 × 相似度。相似度 = ' + (iuf ? '加权共现量' : '共同高分人数') +
+      ' ÷ 两片高分人数乘积的平方根。' +
+      (iuf ? '每位共同高分用户贡献 1 / ln(1 + 该用户的高分片数)，降低活跃用户的影响。' : '')));
+    info.append(checkInfluence(m,terms));
+    const box = node('div', '', 'terms');
+    for (const t of terms.sort((a,b) => Math.abs(b.value) - Math.abs(a.value))) {
+      const item = node('div', '', 'term');
+      item.append(node('strong', titles[t.id] + ' · ' + rows.get(user).get(t.id) + ' 分'));
+      item.append(node('span', (t.value > 0 ? '+' : '') + t.value.toFixed(6), t.value > 0 ? 'green' : 'orange'));
+      if (method === 'EASE') {
+        item.append(node('small', '学习系数 ' + t.coefficient.toFixed(6) + ' · 权重 ' + t.weight.toFixed(4)));
+      } else item.append(node('small', '共同高分 ' + t.co + ' 人 · 相似度 ' +
+        (iuf ? (t.similarity * t.denominator).toFixed(4) : t.co) + ' ÷ √(' +
+        votes[t.id] + ' × ' + votes[m] + ') = ' + t.similarity.toFixed(6) +
+        ' · 权重 ' + t.weight.toFixed(4)));
+      box.append(item);
+    }
+    info.append(box, node('small', '按未舍入数值求和。负贡献会抵消正贡献，得分不代表星级或概率。'));
+  }
+  el('details').showModal();
+  el('details').scrollTop = 0;
+}
+
+function updateStudio(result, msg, previous) {
+  current = result;
+  showSpot(0);
+  el('undo').disabled = !edits.get(user)?.length;
+  for (const id of ['pop', 'cf']) {
+    const popular = id === 'pop';
+    const ids = popular ? result.hot : result.cf;
+    Array.from(el(id).children).forEach((row, k) => {
+      const open = node('button', '', 'inspect');
+      open.setAttribute('aria-label', '查看《' + titles[ids[k]] + '》' + (popular ? '热度' : '推荐依据'));
+      const info = row.querySelector('div');
+      decorateFilm(info,ids[k]);
+      if (!popular) row.insertBefore(cover(ids[k]),info);
+      open.append(...row.children);
+      open.append(node('span', '›', 'arrow'));
+      open.onclick = () => explain(ids[k], popular);
+      row.append(open);
+    });
+  }
+  const changes = el('changes');
+  changes.replaceChildren();
+  el('diff').hidden = true;
+  if (!msg) return;
+  const before = new Map(previous.map((m, i) => [entity[m], i + 1]));
+  const after = new Map(result.cf.map((m, i) => [entity[m], i + 1]));
+  let added = 0, removed = 0;
+  function add(m, label, style) {
+    const line = node('div', '', 'change');
+    line.append(node('span', titles[m]), node('strong', label, style));
+    changes.append(line);
+  }
+  for (const m of result.cf) {
+    const i = before.get(entity[m]), j = after.get(entity[m]);
+    if (!i) { added++; add(m, '新进 · 第 ' + j + ' 名', 'green'); }
+    else if (i !== j) add(m, i + ' → ' + j, i > j ? 'green' : 'orange');
+  }
+  for (const m of previous) if (!after.has(entity[m])) {
+    removed++;
+    add(m, '退出 · 原第 ' + before.get(entity[m]) + ' 名', 'orange');
+  }
+  el('note').textContent = msg + (changes.childElementCount ?
+    '推荐榜新进 ' + added + ' 部，退出 ' + removed + ' 部。' : '推荐榜次序未变。');
+  el('diff').hidden = !changes.childElementCount;
+  el('diffTitle').textContent = '查看前后名次变化（' + changes.childElementCount + ' 部）';
+}
+
+function pairedStats(snapshot, key) {
+  const data = window.movieLabPaired, panel = el('paired');
+  panel.hidden = true;
+  if (!snapshot.official || !data || data.batch !== snapshot.batch) return;
+  const pairs = data.groups?.[key], models = snapshot.models[key];
+  const validCounts = r => r && [r.users, r.better, r.equal, r.worse].every(v => Number.isInteger(v) && v >= 0)
+    && r.better + r.equal + r.worse === r.users && (!r.users || Number.isFinite(r.delta));
+  const recall = method => models.find(r => r.method === method)?.recall;
+  if (!Array.isArray(pairs) || !pairs.length || !pairs.every(r =>
+    validCounts(r) && r.users === models[0].users && Number.isFinite(r.lo) && Number.isFinite(r.hi)
+    && r.lo <= r.hi && Math.abs(recall(r.method) - recall(r.base) - r.delta) < 1e-9
+    && Array.isArray(r.segments) && r.segments.length === 4 && r.segments.every(validCounts)
+    && r.segments.reduce((sum, s) => sum + s.users, 0) === r.users)) return;
+  const pair = el('pair'), report = el('pairReport'), selected = pair.selectedIndex;
+  const pp = n => (n > 0 ? '+' : '') + (n * 100).toFixed(2);
+  pair.replaceChildren(...pairs.map((r,i) => new Option(r.method + ' 对比 ' + r.base, i)));
+  pair.selectedIndex = selected >= 0 && selected < pairs.length ? selected : pairs.length - 1;
+  function draw() {
+    const r = pairs[pair.selectedIndex];
+    report.replaceChildren(node('p', '人均召回率变化 ' + pp(r.delta) + ' 个百分点，95% 配对置信区间 [' +
+      pp(r.lo) + ', ' + pp(r.hi) + '] 个百分点。', 'finding'));
+    report.append(node('p', '按训练集历史评分数分组，颜色和人数依次表示命中更多、持平、命中更少。', 'legend'));
+    for (const part of [r, ...r.segments]) {
+      const row = node('div', '', 'segment');
+      row.append(node('strong', part === r ? '全体 ' + part.users + ' 人' : part.label + ' 条'));
+      const bar = node('div','','stack');
+      const counts = node('div','','counts');
+      ['better','equal','worse'].forEach((label,i) => {
+        const piece = node('span','',label);
+        piece.style.flexGrow = String(part[label]);
+        bar.append(piece);
+        const num = node('span', String(part[label]), label);
+        num.title = ['更多','持平','更少'][i];
+        counts.append(num);
+      });
+      row.append(bar, counts, node('strong', part.users ? pp(part.delta) : '—'));
+      report.append(row);
+    }
+    report.append(node('p', '末列为平均召回率之差（百分点）。仅保留测试集有高分的用户。同一用户配对，有放回抽样 ' +
+      data.samples.toLocaleString() + ' 次，种子 ' + data.seed + '。区间仅反映当前模型和划分下的用户抽样波动。', 'legend'));
+  }
+  pair.onchange = draw;
+  draw();
+  panel.hidden = false;
+}
+
+// file:// 下实验室与首页是两个独立文档，只在已加载的子窗口间传递操作和榜单。
+let guestStats, labReady = false, pendingSplit = null;
+function postLab(message) {
+  if (labReady) el('labFrame').contentWindow.postMessage(message, '*');
+}
+
+function openView(view) {
+  for (const [id,button] of [['main','play'],['results','stats'],['labPanel','labTab']]) {
+    el(id).hidden = id!==view;
+    el(button)?.classList.toggle('on',id===view);
+    el(button)?.setAttribute('aria-pressed',String(id===view));
+  }
+  if (view==='labPanel') {
+    const frame = el('labFrame');
+    if (!frame.hasAttribute('src')) {
+      frame.src = 'web/lab/index.html?embedded=1';
+      setTimeout(() => {
+        if (!labReady) el('labStatus').textContent = '未能载入实验室，请检查 web/lab 中的页面与离线数据。';
+      }, 5000);
+    } else syncLab();
+  } else postLab({type:'pause'});
+  window.scrollTo(0,0);
+}
+
+function syncLab() {
+  if (!labReady) return;
+  postLab({type:'context', full:real, split:pendingSplit, lambda:easeLambda});
+  pendingSplit = null;
+}
+
+function tryModel(method) {
+  el('algorithm').value = method;
+  tab(false);
+  el('algorithm').onchange();
+  el('algorithm').focus({preventScroll:true});
+}
+
+// 实验室访客使用导入时的固定训练集。首页改分后仍与访客的其他模型口径一致。
+function guestRanking(history) {
+  if (!real || !Array.isArray(history) || history.length >= titles.length ||
+      !history.every(pair => Array.isArray(pair) && pair.length===2 && pair.every(Number.isInteger) &&
+        pair[0]>0 && pair[0]<titles.length && pair[1]>=1 && pair[1]<=5)) return;
+  if (!guestStats) {
+    const fans = Array.from({length:titles.length},()=>new Set());
+    for (const [u,m,r] of initial) if (r>=4) fans[m].add(u);
+    guestStats = {fans, votes:Int32Array.from(fans,group=>group.size)};
+  }
+  const {cf,scores} = rank(guestStats,'adaptive',new Map(history));
+  return cf.map(m => [m,scores[m]]);
+}
+
+function setupLab() {
+  if (!el('labTab')) return; // 独立图表导出不依赖实验室文件。
+  el('labTab').onclick = () => openView('labPanel');
+  el('labCompare').onclick = () => {
+    pendingSplit = el('dataset').value;
+    openView('labPanel');
+  };
+  window.addEventListener('message', event => {
+    if (event.source!==el('labFrame').contentWindow || event.origin!==(location.protocol==='file:'?'null':location.origin)) return;
+    const msg = event.data;
+    if (msg?.type==='ready') {
+      labReady = true;
+      el('labStatus').hidden = true;
+      syncLab();
+    } else if (msg?.type==='resize' && Number.isInteger(msg.height)) {
+      el('labFrame').style.height = Math.min(30000,Math.max(420,msg.height))+'px';
+    } else if (msg?.type==='tryEase') {
+      tryModel('EASE');
+    } else if (msg?.type==='guest' && real && !el('labPanel').hidden) {
+      const items = guestRanking(msg.history);
+      if (items) postLab({type:'picks', items, request:msg.request});
+    }
+  });
+}
+
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+function renderStudy(s){
+ const dir=s.official?'runs/'+s.batch+'/charts/':'./';
+ const percent=x=>(100*x).toFixed(2)+'%';
+ const number=x=>x.toLocaleString('en-US');
+ function plot(id,name,batch=s){
+   const img=el(id);
+   img.src=(batch===s?dir:'runs/'+batch.batch+'/charts/')+name+'.png?batch='+encodeURIComponent(batch.batch);
+   if(!img.closest('a')){
+     const link=node('a','');
+     link.target='_blank';link.rel='noopener';link.title='在新标签页查看大图';
+     img.replaceWith(link);link.append(img);
+   }
+   img.parentElement.href=img.src;
+ }
+ function fill(id,rows,peak){
+   const body=el(id).tBodies[0];
+   body.replaceChildren();
+   rows.forEach(([label,...values],i)=>{
+     const row=body.insertRow(),head=node('th',label);
+     head.scope='row';row.append(head);
+     values.forEach((value,j)=>{
+       const cell=row.insertCell();cell.textContent=value;
+       cell.dataset.label=el(id).tHead.rows[0].cells[j+1].textContent;
+       if(peak(i,j))cell.className='peak';
+     });
+   });
+ }
+ function showMetrics(id,rows,finding){
+   const best=Math.max(...rows.map(r=>r.recall));
+   const [,cf,iuf,,ease]=rows,method=ease||iuf,base=ease?iuf:cf;
+   const change=100*(method.recall-base.recall),films=method.covered-base.covered;
+   el(finding).textContent='与 '+base.method+' 相比，'+method.method+' 的召回率'+
+     (change===0?'持平':(change>0?'提高 ':'降低 ')+Math.abs(change).toFixed(2)+' 个百分点')+
+     '，覆盖电影'+(films===0?'数量相同':(films>0?'多 ':'少 ')+Math.abs(films)+' 部')+'。';
+   fill(id,rows.map(r=>[r.method,r.lambda?'λ='+r.lambda:r.L||'—',number(r.hits),percent(r.precision),
+     percent(r.recall),percent(r.ndcg),percent(r.coverage),number(r.covered)]),
+     (i,j)=>j===3&&rows[i].recall===best);
+ }
+ const five=s.official && window.movieLabFive;
+ const useFive=five && five.lambdas && validSnapshot(five);
+ el('validationRule').textContent=s.lambdas?'ua 和 ub 分别在自己的训练集内选参。':'此批次只用 ua 选参，ub 沿用选定参数。';
+ if(useFive){
+   el('fivePanel').hidden=false;
+   el('labCompare').title='切到实验室同一划分，查看固定 L=10 下的不同榜长和命中规则';
+   el('fiveHeading').textContent='五模型对照';
+   el('archiveHeading').hidden=false;
+   el('archiveMetrics').open=false;
+   el('archiveHeading').textContent='查看历史四模型与图表 · '+s.batch;
+   el('currentPlots').hidden=false;
+   el('weightStudy').querySelector('h2').append(node('small','历史批次 · '+s.batch,'archiveTag'));
+   el('fiveTable').prepend(el('modelTable').tHead.cloneNode(true));
+   el('tryEase').onclick=()=>tryModel('EASE');
+ }else if(s.official){
+   el('fiveWarning').hidden=false;
+   el('fiveWarning').textContent='五模型摘要缺失或有误。下方仅为四模型历史结果。';
+ }
+ function models(){
+   const key=el('dataset').value+'_'+el('profile').value;
+   const rows=s.models[key],pop=rows[0];
+   if(useFive){
+     showMetrics('fiveTable',five.models[key],'fiveFinding');
+     plot('fiveTestPlot','test_'+key,five);
+     plot('fiveValidationPlot','validation_'+el('dataset').value,five);
+     el('fiveHeading').textContent='五模型对照 · '+el('dataset').value+' · '+five.models[key][0].users+' 人参与准确性评估';
+   }
+   showMetrics('modelTable',rows,'modelFinding');
+   el('modelLegend').textContent='精确率、召回率和 NDCG 对测试集中有高分的 '+pop.users+
+     ' 人取平均。覆盖率按全部 '+pop.total+' 人榜单覆盖的电影数除以 1,682 计算。';
+   plot('testPlot','test_'+key);
+   if(s.official)showEvidence(el('dataset').value);
+   plot('validationPlot',s.lambdas?'validation_'+el('dataset').value:'validation');
+   pairedStats(useFive?{...five,official:true}:s,key);
+   if(s.weights){
+     const d=el('dataset').value,group=s.weights[d];
+     el('weightStudy').hidden=false;
+     el('weightSplit').textContent=d+' 测试集 · ItemCF · L = 10';
+     fill('weightTable',group.map(r=>[r.label,number(r.hits),percent(r.precision),
+       percent(r.recall),percent(r.ndcg),number(r.covered),number(r.fallback_slots)]),
+       (i,j)=>j===2&&group[i].recall===Math.max(...group.map(r=>r.recall)));
+   }
+ }
+ function timings(){
+   const mode=el('workload').value;
+   const rows=(useFive?five:s).timing[mode].filter(r=>r[0]===Number(el('size').value));
+   const names={array:'顺序表',sorted:'有序表',hash:'普通哈希表',indexed:'带索引哈希表'};
+   const hash=rows.find(r=>r[1]==='hash'),idx=rows.find(r=>r[1]==='indexed');
+   el('storeFinding').textContent='用户索引让筛选耗时从 '+hash[4].toFixed(4)+' 变为 '+idx[4].toFixed(4)+
+     ' 毫秒，常驻内存比普通哈希表多 '+percent(idx[7]/hash[7]-1)+'。';
+   fill('storeTable',rows.map(r=>[names[r[1]],...r.slice(2,7).map(t=>t.toFixed(4)),(r[7]/1048576).toFixed(2)]),
+     (i,j)=>rows[i][j+2]===Math.min(...rows.map(r=>r[j+2])));
+   plot('timingPlot','timing_'+mode,useFive?five:s);
+ }
+ if(!useFive)el('currentPlots').remove();
+ el('results').dataset.batch=useFive?five.batch:s.batch;
+ el('study').hidden=false;
+ el('batchLabel').textContent=(useFive?'正式批次  '+five.batch+'  /  历史批次  ':s.official?'正式批次  ':'独立导出  ')+s.batch;
+ if(s.postprocess==='exact-metadata-v1')el('batchLabel').textContent+=' · 推荐按影片去重，指标按原编号统计';
+ if(s.official){
+   const link=el('baselineLink');
+   link.href='runs/'+s.batch+'/baseline/01_双击演示.html';
+   el('baselineNav').hidden=false;
+ }
+ el('profile').onchange=el('dataset').onchange=models;
+ el('workload').onchange=el('size').onchange=timings;
+ models();timings();plot('memoryPlot','memory',useFive?five:s);
+}
+function showSnapshot(s){
+ if(!s){el('studyNote').textContent='缺少实验摘要，请保留配套的网页数据文件。';return}
+ el('results').dataset.batch=s.batch;
+ if(s.kind==='stage2'){renderStudy(s);return}
+ el('study').remove();
+ el('baselineNav').remove();
+ el('baseOnly').append(el('baseTemplate').content.cloneNode(true));
+ el('batchLabel').textContent='两结构、两模型基线';
+ for(const key of ['users','better','equal','worse','best','trials'])el(key).textContent=s[key];
+ el('gain').textContent=(s.recall<0?'降低了 ':'提高了 ')+Math.abs(s.recall).toFixed(2);
+ el('memory').textContent=(s.memory<0?'减少约 ':'增加约 ')+Math.abs(s.memory).toFixed(1)+'%';
+ for(const img of el('results').querySelectorAll('img'))img.src+='?batch='+s.batch;
+}
+// 先启动评分演示。实验摘要的读取和校验放在脚本末尾。
+let titles,rows,initial,user=1,real=false,last=[],statsCache,knownUsers,entity;
+function sample(){
+ const names='夜航 极昼 雨巷 千年钟 暗河 潮生 星门之后 小满 寻鲸 北山车站 海底信标 流云 港口来信 山野食堂 月球档案 橘子灯塔 归雁 城南旧影 雾中来客 三月晴天 银河慢车 晨间电台 纸飞机 无人岛旅行 午夜图书馆 林间散步 逆光追逐 风暴眼 红砖往事 星环计划 追风少年 雨夜谜踪 漫长的夏天 琥珀森林 十一号月台 海风吹来'.split(' ');
+ let data=[[1,1,5],[1,2,4],[1,3,2],[1,4,3],[1,5,5],[1,6,2]];
+ let seed=42;
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ for(let u=2;u<=72;u++)for(let m=1;m<=names.length;m++){
+   const same=(m%4)===(u%4);
+   if(rand()<(same?.78:.20))data.push([u,m,same?4+Math.floor(rand()*2):1+Math.floor(rand()*5)]);
+ }
+ load(['',...names],data,false);
+}
+function load(names,data,full,users=[],entities=null,items=null){
+ entity=entities??Array.from({length:names.length},(_,m)=>m);
+ guestStats=null;
+ titles=names;initial=data;real=full;knownUsers=users;
+ indexFilms(items);
+ el('source').textContent=(real?'MovieLens 100K 全量演示':'离线教学样例（自制数据）')+'　'+
+   (names.length-1).toLocaleString()+(real?' 个编号 · '+new Set(entity.slice(1)).size.toLocaleString():'')+
+   ' 部电影　'+data.length.toLocaleString()+' 条评分';
+ user=1;el('uid').value=1;reset();
+}
+function reset(){
+ rows=new Map(knownUsers.map(u=>[u,new Map()]));
+ for(const [u,m,r] of initial){if(!rows.has(u))rows.set(u,new Map());rows.get(u).set(m,r)}
+ statsCache=buildStats();
+ edits.clear();el('uid').max=Math.max(...rows.keys());last=[];clearFilter();render();
+ el('note').textContent=real?'已载入完整数据。这里使用全量历史，实验结果页使用独立测试集。':'试一试　把用户 1 对《夜航》的评分从 5 分改为 2 分，观察榜单和推荐依据的变化。';
+}
+function buildStats(){
+ const votes=new Int32Array(titles.length),fans=Array.from({length:titles.length},()=>new Set());
+ for(const hist of rows.values())for(const [i,r] of hist)if(r>=4){votes[i]++;fans[i].add(hist)}
+ return {votes,fans,neighbors:new Map()};
+}
+function editRating(h,m,r){
+ if(!h.has(m)||!Number.isInteger(r)||r<1||r>5)throw new RangeError();
+ if((h.get(m)>=4)!==(r>=4)){
+   const fans=statsCache.fans[m];
+   if(r>=4)fans.add(h);else fans.delete(h);
+   statsCache.votes[m]=fans.size;
+   statsCache.neighbors.clear();
+   statsCache.ease=null;
+   likeCounts.delete(h);
+ }
+ h.set(m,r);
+}
+function preferences(h,strategy,method){
+ const ratings=[...h.values()],likes=ratings.filter(r=>r>=4).length;
+ const mean=h.size?ratings.reduce((sum,r)=>sum+r,0)/h.size:0;
+ const rule=strategy==='adaptive'?(likes?'binary':'centered'):strategy;
+ const weighted=method==='IUF-Weighted'&&strategy==='adaptive'&&likes>0;
+ const weights=[];
+ for(const [m,r] of h){
+   const w=weighted?Math.max(0,r-3):rule==='binary'?Number(r>=4):rule==='raw'?r:r-mean;
+   if(w!==0)weights.push([m,w]);
+ }
+ // 与 Python 单用户计算一致，按电影编号累加，保证同分时排序稳定。
+ weights.sort((a,b)=>a[0]-b[0]);
+ return {rule:weighted?"weighted":rule,likes,mean,weights};
+}
+function rank(stats=statsCache,strategy=el('weights').value,guest=null,omit=0){
+ const {votes,fans,neighbors}=stats;
+ const method=guest?'EASE':el('algorithm').value,limit=guest?5:+el('limit').value;
+ const L=method==='EASE'?0:+el('neighbors').value;
+ const n=titles.length,h=guest||rows.get(user),pref=preferences(h,strategy,method);
+ const iuf=method!=='ItemCF';
+ const ids=Array.from({length:n-1},(_,i)=>i+1);
+ const rated=new Set(Array.from(h.keys(),m=>entity[m]));
+ const eligible=ids.filter(j=>!rated.has(entity[j]));
+ const popular=eligible.slice().sort((i,j)=>votes[j]-votes[i]||i-j);
+ function takeUnique(order,items=[],used=new Set()){
+   for(const m of order){
+     if(items.length===limit)break;
+     if(!used.has(entity[m])){items.push(m);used.add(entity[m])}
+   }
+   return items;
+ }
+ const hot=takeUnique(popular);
+ const scores=new Float64Array(n),best=new Float64Array(n),why=new Int32Array(n);
+ for(const [i,weight] of pref.weights){
+   if(i===omit)continue;
+   if(method==='EASE'){
+     stats.ease??=fitEase(fans,easeLambda);
+     const coefficients=stats.ease(i);
+     for(const j of eligible){
+       const contribution=weight*coefficients[j];
+       scores[j]+=contribution;
+       if(contribution>best[j]){best[j]=contribution;why[j]=i}
+     }
+     continue;
+   }
+   // 切换评分策略时复用高分共现近邻，跨过 4 分阈值时清空。
+   // 普通相似度用正编号，两个 IUF 模型共用负编号缓存。
+   const key=iuf?-i:i;
+   let top=neighbors?.get(key);
+   if(!top){
+     const sim=new Float64Array(n);
+     for(const hist of fans[i]){
+       const factor=iuf?1/Math.log1p(likeCount(hist)):1;
+       for(const [j,r] of hist)if(i!==j&&r>=4)sim[j]+=factor;
+     }
+     const nbr=ids.filter(j=>sim[j]>0);
+     for(const j of nbr)sim[j]/=Math.sqrt(votes[i]*votes[j]);
+     nbr.sort((a,b)=>sim[b]-sim[a]||a-b);
+     top=nbr.slice(0,300).map(j=>[j,sim[j]]); // 保留页面可选的最大 L
+     neighbors?.set(key,top);
+   }
+   for(const [j,similarity] of top.slice(0,L)){
+     const contribution=weight*similarity;
+     scores[j]+=contribution;
+     if(contribution>best[j]){best[j]=contribution;why[j]=i}
+   }
+ }
+ // 净贡献为负或正负抵消的电影不能标成个性化推荐。
+ for(const j of ids)if(scores[j]<=1e-12){scores[j]=0;why[j]=0}
+ // 热度和个性化得分可能选出同一部电影的不同编号，两个榜单各自按排名去重。
+ const used=new Set();
+ const cf=takeUnique(eligible.filter(i=>scores[i]>0).sort((i,j)=>scores[j]-scores[i]||i-j),[],used);
+ const personal=cf.length;
+ takeUnique(popular,cf,used);
+ return {hot,cf,votes,scores,why,pref,personal,method,L,limit};
+}
+function node(tag,text,cls=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
+function line(m,desc,number){
+ const d=node('div','','row'),info=node('div','');
+ if(number)d.append(node('em',String(number).padStart(2,'0')));
+ info.append(node('b',titles[m]),node('small',desc));d.append(info);return d
+}
+function historyList(){
+ let q=el('search').value.trim().toLowerCase(),box=el('history'),h=rows.get(user),pos=box.scrollTop;box.replaceChildren();
+ const mode=el('searchMode').value;
+ const numeric=/^[0-9]+$/.test(q);
+ const byId=mode==='id'||(mode==='auto'&&numeric);
+ for(const [m,r] of [...h].sort((a,b)=>a[0]-b[0])){
+   if(r<+el('threshold').value)continue;
+   if(q && !(byId ? numeric && Number(q)===m : matchesFilm(m,q)))continue;
+   let row=line(m,'编号 '+m),s=node('select','');s.setAttribute('aria-label',titles[m]+' 评分');
+   for(let i=1;i<=5;i++)s.add(new Option(i+' 分',i,false,i===r));
+   if(catalog[m].zh)row.querySelector('div').prepend(node('span',catalog[m].zh,'nativeTitle'));
+   s.onchange=()=>{
+     if(window.commitRating){window.commitRating('edit',m,+s.value);return}
+     remember(m,r);editRating(h,m,+s.value);render('《'+titles[m]+'》从 '+r+' 分改为 '+s.value+' 分。')
+   };
+   row.append(s);box.append(row)
+ }
+ el('count').textContent='显示 '+box.childElementCount+' / '+h.size+' 条评分';
+ if(!box.childElementCount)box.append(node('p',h.size?'没有匹配项，请调整条件。':'暂无评分。','row'));
+ box.scrollTop=pos
+}
+function showBasis(h,cf,personal,{likes,mean,rule,weights}){
+ const pads=cf.length-personal;
+ const box=el('basis');
+ box.replaceChildren(node('p','历史评分 '+h.size+' 条，其中 4～5 分 '+likes+' 条。'),
+   node('strong','个性化推荐 '+personal+' 部 · 热门补位 '+pads+' 部','green'));
+ let reason='';
+ if(!cf.length)reason='暂无未评分的电影。';
+ else if(!h.size)reason='暂无评分，按全站热度推荐。';
+ else if(rule==='centered'&&!weights.length)reason='所有评分相同，无法区分相对偏好，按热度推荐未评电影。';
+ else if(rule==='binary'&&!likes)reason='没有 4～5 分记录，按热度推荐未评电影。';
+ else{
+   if(rule==='centered'){
+     reason=(!likes?'没有 4～5 分记录，':'')+'按相对偏好推荐。个人均分 '+mean.toFixed(2)+'。'+
+       (el('algorithm').value==='EASE'?'评分减去均分得到权重。权重和学习系数同号时加分，异号时减分，任一为零时没有贡献。':
+        '高于均分的电影加分，低于均分的电影减分。');
+   }else if(rule==='weighted')reason='4 分权重为 1，5 分权重为 2。';
+   else if(rule==='raw')reason='按原始评分加权，1～5 分都参与推荐。';
+   else reason='4～5 分等权参与推荐。';
+   if(!personal)reason+='没有可推荐的未评电影获得正分，按热度补位。';
+   else if(pads)reason+=(el('algorithm').value==='EASE'?'正分的未评电影不足':'正分的未评近邻不足')+'，其余按热度补位。';
+ }
+ if(reason)box.append(node('p',reason));
+ if(personal)box.append(node('p',(el('algorithm').value==='EASE'?
+   'EASE 使用全部历史权重与学习系数，正负贡献相加。':
+   el('algorithm').value+' 每部电影取 '+el('neighbors').value+' 个近邻。')+'点击片名核对每项贡献。'));
+}
+function render(msg){
+ const ease=el('algorithm').value==='EASE';
+ el('neighborControl').hidden=el('neighbors').disabled=ease;
+ el('regularization').hidden=!ease;
+ el('regularization').textContent='正则项 λ = '+easeLambda;
+ el('who').textContent='用户 '+user;historyList();
+ const result=rank(),{hot,cf,votes,scores,why,pref,personal}=result,h=rows.get(user);
+ showBasis(h,cf,personal,pref);
+ el('pop').replaceChildren(...hot.map((m,k)=>line(m,votes[m]+' 次高分',k+1)));
+ el('cf').replaceChildren(...cf.map((m,k)=>{
+   if(k>=personal)return line(m,'热门补位 · '+votes[m]+' 次高分',k+1);
+   const source=why[m],rating=h.get(source);
+   const detail=ease?'正向贡献':pref.rule==='weighted'?'高分加权':pref.rule==='centered'?'高于均分':pref.rule==='raw'?'按评分加权':'高分记录';
+   return line(m,'个性化 · '+scores[m].toFixed(3)+'　《'+titles[source]+'》'+rating+' 分 · '+detail,k+1);
+ }));
+ updateStudio(result,msg,last);
+ last=cf
+}
+const hints={auto:'纯数字查编号，其余查片名',id:'输入完整电影编号',title:'输入片名或年份'};
+function clearFilter(){
+ el('search').value='';el('searchMode').value='auto';el('search').placeholder=hints.auto;
+ el('threshold').value='1';el('history').scrollTop=0
+}
+document.querySelector('form').onsubmit=e=>{
+ e.preventDefault();const v=Number(el('uid').value);if(!rows.has(v)){el('note').textContent='没有找到该用户';return}
+ user=v;clearFilter();render();el('note').textContent='已加载用户 '+v+' 的记录。'+(rows.get(v).size?'调整任一评分即可重新推荐。':'当前没有可修改的评分。')
+};
+function applyFilter(){el('history').scrollTop=0;historyList()}
+for(const id of ['algorithm','neighbors','limit'])el(id).onchange=()=>{
+ const method=el('algorithm').value;
+ render('已切换为 '+method+'，'+(method==='EASE'?'λ = '+easeLambda:'L = '+el('neighbors').value)+'，K = '+el('limit').value+'。');
+};
+el('weights').onchange=()=>{
+ const label=el('weights').selectedOptions[0].textContent;
+ render('用户 '+user+' 已切换至'+label+'。');
+};
+el('searchMode').onchange=()=>{el('search').placeholder=hints[el('searchMode').value];applyFilter()};
+el('threshold').onchange=applyFilter;el('search').oninput=applyFilter;el('reset').onclick=reset;
+function tab(b){openView(b?'results':'main')}
+el('stats').onclick=()=>tab(true);el('play').onclick=()=>tab(false);
+// 仅在摘要匹配时，从官方压缩包的中央目录读取两份数据，不写磁盘。
+async function importZip(f){
+ if(f.size>6000000)throw Error('文件过大');
+ const buf=await f.arrayBuffer(),v=new DataView(buf);
+ const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),b=>b.toString(16).padStart(2,'0')).join('');
+ if(sha!=='50d2a982c66986937beb9ffb3aa76efe955bf3d5c6b761f4e3a7cd717c6a3229')throw Error('文件校验失败，请使用 GroupLens 原始 ml-100k.zip');
+ const u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
+ let e=buf.byteLength-22;while(e>0&&u32(e)!==0x06054b50)e--;
+ let pos=u32(e+16),data={};
+ for(let k=0;k<u16(e+10);k++){
+   let size=u32(pos+20),len=u16(pos+28),start=u32(pos+42);
+   let name=new TextDecoder().decode(buf.slice(pos+46,pos+46+len));
+   if(name==='ml-100k/u.item'||name==='ml-100k/u.data'){
+     start+=30+u16(start+26)+u16(start+28);
+     let stream=new Blob([buf.slice(start,start+size)]).stream();
+     if(u16(pos+10)===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));
+     data[name]=new TextDecoder('windows-1252').decode(await new Response(stream).arrayBuffer()).trim().split(/\r?\n/)
+   }
+   pos+=46+len+u16(pos+30)+u16(pos+32)
+ }
+ const names=[''],metadata=[''],primary=new Map(),items=[];
+ for(const row of data['ml-100k/u.item']){
+   const m=Number(row.slice(0,row.indexOf('|'))),key=row.slice(row.indexOf('|')+1);
+   items[m]=row.split('|');names[m]=items[m][1];metadata[m]=key;
+   if(!primary.has(key)||m<primary.get(key))primary.set(key,m);
+ }
+ const entities=metadata.map((key,m)=>m?primary.get(key):0);
+ load(names,data['ml-100k/u.data'].map(row=>row.split('\t').slice(0,3).map(Number)),true,[],entities,items)
+}
+el('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+   await importZip(f);
+   if(el('labPanel').hidden)tab(false);else syncLab();
+ }catch(err){
+   tab(false);
+   el('note').textContent='导入失败。'+err.message+'。请用新版 Edge 或 Chrome。';
+ }
+ e.target.value='';
+};
+el('chooseZip').onclick=()=>el('file').click();
+const easeLambda=[window.movieLabFive,window.movieLabResults].find(s=>s?.easeLambda&&validSnapshot(s))?.easeLambda??300;
+setupStudio();
+el('storageHelp').hidden=!el('labTab');
+setupCatalog();
+setupLab();
+sample();
+function validSnapshot(s){
+ if(!s||typeof s.batch!=='string'||!/^[a-zA-Z0-9_-]+$/.test(s.batch))return false;
+ const count=n=>Number.isSafeInteger(n)&&n>=0;
+ if(s.kind===undefined){
+   return [s.users,s.better,s.equal,s.worse,s.best,s.trials].every(count)&&
+     s.trials>0&&s.best>0&&s.users>0&&s.better+s.equal+s.worse===s.users&&
+     Number.isFinite(s.memory)&&Number.isFinite(s.recall);
+ }
+ if(s.kind!=='stage2'||typeof s.official!=='boolean')return false;
+ const methods=['Popular','ItemCF','ItemCF-IUF','IUF-Weighted'];
+ if(s.easeLambda!==undefined){
+   if(![10,50,100,300,1000].includes(s.easeLambda))return false;
+   if(s.lambdas && (s.lambdas.ua!==s.easeLambda||![10,50,100,300,1000].includes(s.lambdas.ub)))return false;
+   methods.push('EASE');
+ }
+ for(const split of ['ua','ub'])for(const setting of ['fixed10','selected']){
+   const group=s.models?.[split+'_'+setting];
+   if(!Array.isArray(group)||group.length!==methods.length)return false;
+   for(const [i,r] of group.entries()){
+     if(!r||r.method!==methods[i]||!count(r.L)||((i===0||i===4)?r.L!==0:r.L===0)||
+        (i===4?r.lambda!==(s.lambdas?.[split]??s.easeLambda):r.lambda!==undefined)||
+        (i>0&&i<4&&setting==='fixed10'&&r.L!==10)||
+        ![r.users,r.total,r.hits,r.covered].every(count)||!r.users||r.users>r.total||
+        r.hits>10*r.users||r.covered>1682||r.users!==group[0].users||r.total!==group[0].total||
+        ![r.precision,r.recall,r.ndcg,r.coverage].every(v=>Number.isFinite(v)&&v>=0&&v<=1)||
+        Math.abs(r.hits/(10*r.users)-r.precision)>1e-9||Math.abs(r.covered/1682-r.coverage)>1e-9)return false;
+   }
+ }
+ if(s.weights!==undefined)for(const d of ['ua','ub']){
+   const group=s.weights?.[d],users=s.models[d+'_fixed10'][1].users;
+   if(!Array.isArray(group)||group.length!==4)return false;
+   for(const [i,r] of group.entries()){
+     if(!r||r.strategy!==['adaptive','binary','raw','centered'][i]||typeof r.label!=='string'||
+        ![r.hits,r.covered,r.fallback_slots].every(count)||r.hits>users*10||r.covered>1682||r.fallback_slots>9430||
+        ![r.precision,r.recall,r.ndcg].every(v=>Number.isFinite(v)&&v>=0&&v<=1)||
+        Math.abs(r.hits/(10*users)-r.precision)>1e-9)return false;
+   }
+ }
+ for(const mode of ['independent','mixed']){
+   const rows=s.timing?.[mode];
+   if(!Array.isArray(rows)||rows.length!==12)return false;
+   const keys=new Set();
+   for(const row of rows){
+     if(!Array.isArray(row)||row.length!==8||![10000,50000,100000].includes(row[0])||
+        !['array','sorted','hash','indexed'].includes(row[1])||
+        !row.slice(2).every(v=>Number.isFinite(v)&&v>0))return false;
+     keys.add(row[0]+'-'+row[1]);
+   }
+   if(keys.size!==12)return false;
+ }
+ return true;
+}
+try{
+ const snapshot=window.movieLabResults;
+ if(snapshot!=null&&!validSnapshot(snapshot))throw Error('摘要字段不完整');
+ showSnapshot(snapshot);
+}catch(error){
+ for(const id of ['study','baselineNav','baseOnly'])if(el(id))el(id).hidden=true;
+ delete el('results').dataset.batch;
+ el('batchLabel').textContent='';
+ el('studyNote').textContent='实验摘要不完整或格式有误。请重新解压同批网页和数据文件。评分与推荐仍可使用。';
+}
+</script></html>

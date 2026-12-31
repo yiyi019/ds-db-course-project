@@ -1,0 +1,22 @@
+{
+  "engine": "SQLite",
+  "entity_filter_checked": true,
+  "schema_version": 3,
+  "rounds": 2,
+  "batches": 8,
+  "model_results": 40,
+  "readback_rows": 377200,
+  "forbidden_seen": 0,
+  "constraints": {
+    "duplicate": "UNIQUE constraint failed: Ratings.user_id, Ratings.movie_id",
+    "range": "CHECK constraint failed: rating BETWEEN 1 AND 5",
+    "foreign_key": "FOREIGN KEY constraint failed",
+    "age": "CHECK constraint failed: age BETWEEN 1 AND 120",
+    "gender": "CHECK constraint failed: gender IN ('M','F')",
+    "timestamp": "CHECK constraint failed: rated_at>0",
+    "update_and_rollback": true
+  },
+  "scores_recomputed": 188600,
+  "latest_itemcf_checked": true,
+  "index_benchmark_run": false
+}

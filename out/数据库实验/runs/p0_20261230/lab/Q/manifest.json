@@ -1,0 +1,12 @@
+{
+  "browser.txt": "6be6aeda3cabf685a4a76bcfe8cf4a305ad0732efe7cbb0474f41abff54cb780",
+  "checks.json": "f2c19334d27d235492cb39eeb4287435ef49e77919254375fb84c077b5205729",
+  "previews/db.png": "334fad0412019a70bffb3e7a61dde013747506df95607c0bcd1496b44e6c9d92",
+  "previews/filter.png": "80b4826fe6bc87bb61368e7b89880c9bc324a4cb813f9d6ae554ee18bb0cf277",
+  "previews/mobile.png": "23f672740df36cc8f22a8fec63646ab4e8b8c55f5a2ecdeead5a8b088d12238c",
+  "previews/rec.png": "12b0ea9567237113bb252e06458d9ccba0c5d55b5cf5fe6a800c4613c380ece8",
+  "previews/store.png": "58b558faf498bf0af03da88a5e26b4b246460ef5d7b10aaf938c94c897e0ad2d",
+  "raw.csv": "1aec4de2263d1569d2ed1badf7d27d5d0fe134ef3bfab333fa84da828d982756",
+  "run.json": "a4e9bb7db6373defe4a54b744471a901a0aeae295687320432b2bdf97ea79013",
+  "summary.csv": "8abfab50713235b91540570f6659d799b969aa1af69dded0f6e13e99717a1d64"
+}

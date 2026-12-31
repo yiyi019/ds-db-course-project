@@ -1,0 +1,25 @@
+{
+  "datasets": {
+    "ua": {
+      "EASE": 300,
+      "BPR-MF": 32
+    },
+    "ub": {
+      "EASE": 300,
+      "BPR-MF": 32
+    }
+  },
+  "temporal_fixed": {
+    "EASE": 100,
+    "BPR-MF": 16
+  },
+  "epochs": 12,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "lr": 0.04,
+  "regularization": 0.003,
+  "batch": 256
+}

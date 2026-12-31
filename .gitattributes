@@ -1,3 +1,14 @@
 # 正式批次按文件字节校验，跨平台检出时保留原始换行。
 out/数据库实验/runs/** -text
 *.png binary
+
+# 实验源码统一 LF。原始记录与冻结批次继续按字节保留。
+out/数据库实验/src/** text eol=lf
+out/数据库实验/experiments/** text eol=lf
+out/数据库实验/tests/** text eol=lf
+out/数据库实验/sql/** text eol=lf
+out/数据库实验/web/** text eol=lf
+out/数据库实验/*.html text eol=lf
+out/数据库实验/*.command text eol=lf
+docs/sqlserver_evidence_20261227/** -text
+docs/sqlserver_evidence_20261231/** -text

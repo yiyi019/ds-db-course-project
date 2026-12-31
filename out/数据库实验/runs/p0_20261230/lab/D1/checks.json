@@ -1,0 +1,9 @@
+{
+  "snapshots": "PASS",
+  "rows": "PASS",
+  "early": 1,
+  "recent": 10,
+  "absent": 0,
+  "dbstat": "PASS",
+  "sqlserver": "BLOCKED: separate Windows test"
+}

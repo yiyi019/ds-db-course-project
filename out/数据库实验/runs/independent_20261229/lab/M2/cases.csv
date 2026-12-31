@@ -1,0 +1,17 @@
+dataset,profile,method,seed,user,recall,reference
+ua,extension,EASE,0,129,0.5,1.0
+ua,extension,BPR-MF,42,82,1.0,0.0
+ua,extension,BPR-MF,43,82,1.0,0.0
+ua,extension,BPR-MF,44,82,1.0,0.0
+ub,extension,EASE,0,656,0.0,1.0
+ub,extension,BPR-MF,42,27,0.5,0.0
+ub,extension,BPR-MF,43,26,1.0,0.3333333333333333
+ub,extension,BPR-MF,44,27,0.5,0.0
+personal,extension,EASE,0,827,0.0,1.0
+personal,extension,BPR-MF,42,104,1.0,0.5
+personal,extension,BPR-MF,43,104,1.0,0.5
+personal,extension,BPR-MF,44,578,1.0,0.0
+global,extension,EASE,0,514,0.0,1.0
+global,extension,BPR-MF,42,514,0.0,1.0
+global,extension,BPR-MF,43,913,1.0,0.0
+global,extension,BPR-MF,44,514,0.0,1.0

@@ -1,0 +1,52 @@
+{
+  "batch": "sql_20261231",
+  "official_batch": "independent_20261229",
+  "measured_batch": "p0_20261230",
+  "sql_server": {
+    "windows": "PASS",
+    "windows_archive": "sqlserver_evidence_20261231",
+    "windows_sha256": "e21792be2f15adc980c64b8340e4d87d937d80c15643ebefcb669a21566817b9",
+    "windows_live_run": false,
+    "windows_scope": "stage3, 04 (6 plans), 05 (10 trials), 06 (two sessions), 07 (F1 case 2 only)"
+  },
+  "working_directory": "out/数据库实验",
+  "commands": {
+    "W": "python3 -B experiments/lab_export/run.py --mode full --input runs/p0_20261230/lab/M1 --input runs/p0_20261230/lab/M2 --input runs/p0_20261230/lab/C1 --input runs/p0_20261230/lab/C2 --input runs/p0_20261230/lab/F1 --input runs/p0_20261230/lab/D1 --input runs/p0_20261230/lab/D2",
+    "Q": "python3 -B experiments/acceptance/run.py --mode full --input runs/p0_20261230/lab/M1 --input runs/p0_20261230/lab/M2 --input runs/p0_20261230/lab/C1 --input runs/p0_20261230/lab/C2 --input runs/p0_20261230/lab/F1 --input runs/p0_20261230/lab/D1 --input runs/p0_20261230/lab/D2 --input runs/sql_20261231/lab/W"
+  },
+  "official_rows": 20,
+  "metric_rows": 360,
+  "entity_count": 1664,
+  "assets": {
+    "01_双击演示.html": "c8014ba78a0dbc25ffb892d2984152cfb4ae7d6ecb76a909e37898cccae00997",
+    "web/discover.js": "dfe860b41c3cc1b517f0fd47d5e611ee82c349182e7bbf551f5cdfbbb02065fc",
+    "web/studio.js": "053518216a479320c4dee9301768035d85fc946b6581be8b1081873add0bb672",
+    "web/lab/index.html": "d8f7c3ef94ada7e06de911877038d17d2d716f39ce6891e351ae4ce56f8239d9",
+    "web/lab/lab.js": "a0cfe3ec668424b7577c7f9587db38bb72d2e8dca7baa9d3c3d45fa45e53c274",
+    "web/lab/lab.css": "3c6a282baf78e8d514f8f23ac58ed856b4f0e0ed82e702a18a41ca3a88fa7ae9",
+    "web/five.js": "27f1a9e32bf636c9201b348d87107c344743c16a782abdab2d9b94f08d700d53",
+    "web/official.js": "5aa6891ee7e7166ffa42b6f1db31a1a8de807406ca06fd85db5b0edeff305012",
+    "web/lab_snapshot.js": "a3165cb2fc60f33a31a614848230e294b369be175008efcafe3e7969a799fb23",
+    "web/database.js": "2dade9155e32d6ed16318e19bd7812a804cebe05316d5dd4f91c52eedd774053",
+    "web/database.html": "12827b643c74fad0de05fd3d9843a71c3e586d9ee180c1cce38e389f0fb7219c"
+  },
+  "outputs": {
+    "lab/Q/browser.txt": "6be6aeda3cabf685a4a76bcfe8cf4a305ad0732efe7cbb0474f41abff54cb780",
+    "lab/Q/checks.json": "753758c3ee8d10c07df3f0a537d3ef7f851560f816d9e6c0736cfd50ce5a58ae",
+    "lab/Q/manifest.json": "0e442670c5661b40c4e8019d3bb50a868e484108f9fa6af70b33c44d4ccb6732",
+    "lab/Q/previews/db.png": "f2a64eca702b8fe36e04d4177a8236e2afb6790a93ae740c36094ef7e8b4b57f",
+    "lab/Q/previews/filter.png": "80b4826fe6bc87bb61368e7b89880c9bc324a4cb813f9d6ae554ee18bb0cf277",
+    "lab/Q/previews/mobile.png": "23f672740df36cc8f22a8fec63646ab4e8b8c55f5a2ecdeead5a8b088d12238c",
+    "lab/Q/previews/rec.png": "12b0ea9567237113bb252e06458d9ccba0c5d55b5cf5fe6a800c4613c380ece8",
+    "lab/Q/previews/store.png": "58b558faf498bf0af03da88a5e26b4b246460ef5d7b10aaf938c94c897e0ad2d",
+    "lab/Q/raw.csv": "4400088fad35e782a323c22e8a2bfd04c668995776b5866fc66b8a6f2a014b65",
+    "lab/Q/run.json": "837bcf4c1012e7ba91c4acf8e7b7ea60d335834aca8e19013e29a7e9edbb8910",
+    "lab/Q/summary.csv": "8abfab50713235b91540570f6659d799b969aa1af69dded0f6e13e99717a1d64",
+    "lab/W/checks.json": "06e55a500b65fb3c8527613399fde0dcf6bfa4bc3c6f255ee38d95cf16287afc",
+    "lab/W/manifest.json": "c7411999d3741974f7f4c127ea6817160080ccbad7326ecdfa7fa6b134147a2b",
+    "lab/W/raw.csv": "c98b0a54245706d88456e9c4f06fdf696dc6b027471d69ca640c3fa42bbb668f",
+    "lab/W/run.json": "61b42179d5b4c2bc11487286045d18f76f17ba66cb9fa49b9a6308d1c781545b",
+    "lab/W/snapshot.js": "a3165cb2fc60f33a31a614848230e294b369be175008efcafe3e7969a799fb23",
+    "lab/W/summary.csv": "886dcb4a5c08c81f17435de30718574bac130396e781a42dc603fe5395b8e96b"
+  }
+}

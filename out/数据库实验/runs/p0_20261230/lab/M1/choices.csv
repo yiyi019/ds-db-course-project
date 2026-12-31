@@ -1,0 +1,9 @@
+dataset,split,seed,ItemCF,ItemCF-IUF,IUF-Weighted
+ua,ratio20,42,300,150,150
+ua,leave10,42,300,300,15
+ua,leave10,43,150,300,300
+ua,leave10,44,300,300,300
+ub,ratio20,42,300,300,300
+ub,leave10,42,300,300,300
+ub,leave10,43,10,300,300
+ub,leave10,44,300,300,300

@@ -1,4 +1,4 @@
-"""第二阶段实验。仅用 ua 的验证记录选参，冻结参数后在 ua 和 ub 上复核。"""
+"""第二阶段实验。ua 和 ub 各自从训练集选参，冻结后再分别评测。"""
 import csv
 import hashlib
 import json
@@ -11,9 +11,11 @@ import numpy as np
 
 import benchmarks
 from integrity import MODEL_FILES, manifest, model_hashes, verify_batch
-from model import METHODS, POPULAR, ITEM, NEIGHBORS, Recommender, check_reference, evaluate
-from prepare import ROOT, SHA, POSTPROCESS, prepare, validate_split, staged_output, result_source
+from model import METHODS, FORMAL_METHODS, EASE, EASE_GRID, POPULAR, ITEM, NEIGHBORS, Recommender, check_reference, evaluate
+from prepare import ROOT, SHA, POSTPROCESS, prepare, validate_split, validation_split, staged_output, result_source
 
+SPLITS = ("ua", "ub")
+INDEPENDENT = "per_split.validation"
 GRID = (1,3,5,7,10,15,20,40,80,150,300)
 K = 10
 BANDS = ((0,50,'<50'), (50,100,'50-99'), (100,200,'100-199'), (200,None,'200+'))
@@ -38,11 +40,11 @@ def holdout(rows, users):
     return truth
 
 
-def score(model, method, neighbors, truth, n_eval, *, weights=None):
-    lists, fallback = model.recommend(method, neighbors, K, weights=weights)
+def score(model, method, param, truth, n_eval, *, weights=None):
+    lists, fallback = model.recommend_at(method, param, K, weights=weights)
     stats, details = evaluate(lists, truth, K)
     movies = {m for items in lists for m,_ in items}
-    summary = dict(method=method, L=neighbors, K=K, train_rows=int(model.seen.sum()),
+    summary = dict(method=method, L=0 if method==EASE else param, K=K, train_rows=int(model.seen.sum()),
                    eval_rows=n_eval, total_users=len(lists), users=stats[0], hits=stats[1],
                    precision=stats[2], recall=stats[3], ndcg=mean(d[5] for d in details),
                    covered=len(movies), coverage=len(movies)/model.seen.shape[1],
@@ -51,52 +53,150 @@ def score(model, method, neighbors, truth, n_eval, *, weights=None):
 
 
 def select(rows, method, grid):
-    candidates = [row for row in rows if row['method']==method and row['L'] in grid]
-    if sorted(row['L'] for row in candidates) != sorted(grid):
+    key = 'lambda' if method==EASE else 'L'
+    candidates = [row for row in rows if row['method']==method and row[key] in grid]
+    if sorted(row[key] for row in candidates) != sorted(grid):
         raise ValueError(f'{method} 验证记录缺项或重复')
-    return max(candidates,key=lambda row:(row['recall'],row['precision'],-row['L']))['L']
+    return max(candidates,key=lambda row:(row['recall'],row['precision'],-row[key]))[key]
 
 
-def validation_grid(rows,selected):
-    grid = {m:{} for m in METHODS}
+def split_plan(plan, dataset):
+    """仅显式复用历史批次时，两个划分才共享 ua 的冻结参数。"""
+    if dataset not in SPLITS:
+        raise ValueError('未知划分')
+    if plan.get('source') == INDEPENDENT:
+        if set(plan.get('datasets',{}))!=set(SPLITS) or 'profiles' in plan:
+            raise ValueError('独立选参必须分别提供 ua 和 ub 的方案')
+        part = plan['datasets'][dataset]
+        if part.get('source') != dataset+'.validation':
+            raise ValueError(f'{dataset} 选参来源不匹配')
+        return part
+    if plan.get('source')!='ua.validation' or 'datasets' in plan:
+        raise ValueError('选参来源错误')
+    return plan
+
+
+def methods_for(plan):
+    if (plan['seed'],plan['K'],plan['positive_at'])!=(42,K,4):
+        raise ValueError('选参文件的种子、榜长或阈值无效')
+    methods = FORMAL_METHODS if 'ease_grid' in plan else METHODS
+    if plan['source']==INDEPENDENT and (EASE not in methods or tuple(plan.get('grid',()))!=GRID):
+        raise ValueError('独立方案缺少 EASE 或近邻网格不匹配')
+    if EASE in methods and (plan['ease_grid']!=list(EASE_GRID)
+                            or plan.get('validation_postprocess')!=POSTPROCESS):
+        raise ValueError('EASE 网格或验证口径错误')
+    for ds in SPLITS:
+        profiles = split_plan(plan,ds)['profiles']
+        if set(profiles)!={'fixed10','selected'} or set(profiles['selected'])!=set(methods):
+            raise ValueError(f'{ds} 选参文件模型缺项')
+        fixed = {m:0 if m==POPULAR else 10 for m in METHODS}
+        if EASE in methods:
+            fixed[EASE] = profiles['selected'][EASE]
+            if fixed[EASE] not in EASE_GRID:
+                raise ValueError('EASE 参数错误')
+        selected = profiles['selected']
+        if selected[POPULAR]!=0 or any(selected[m] not in GRID for m in METHODS[1:]):
+            raise ValueError(f'{ds} 选参文件的参数不在网格内')
+        if profiles['fixed10']!=fixed:
+            raise ValueError(f'{ds} 选参文件的固定方案不匹配')
+    return methods
+
+
+def row_param(row):
+    if row['method']==EASE:
+        if int(row['L'])!=0 or not row.get('lambda') or int(row['lambda']) not in EASE_GRID:
+            raise ValueError('EASE 需要独立的 λ 参数，不能指定近邻')
+        return int(row['lambda'])
+    if row.get('lambda'):
+        raise ValueError('非 EASE 模型不使用 λ')
+    return int(row['L'])
+
+
+def validation_grid(rows,selected,dataset='ua'):
+    methods = FORMAL_METHODS if EASE in selected else METHODS
+    grid = {m:{} for m in methods}
     for r in rows:
-        m,L = r['method'],int(r['L'])
+        m,L = r['method'],row_param(r)
         pair = float(r['precision']),float(r['recall'])
-        if (r['dataset']!='ua' or r['split']!='V' or m not in METHODS or L in grid[m]
+        if (r['dataset']!=dataset or r['split']!='V' or m not in methods or L in grid[m]
                 or not all(0<=x<=1 for x in pair)):
             raise ValueError(f'验证指标重复或无效 {m} {L}')
         grid[m][L] = pair
-    for m in METHODS:
-        choices = (0,) if m==POPULAR else GRID
+    for m in methods:
+        choices = (0,) if m==POPULAR else EASE_GRID if m==EASE else GRID
         if set(grid[m])!=set(choices):
             raise ValueError(f'{m} 验证参数缺项')
-        candidates = [dict(method=m,L=l,precision=p,recall=r) for l,(p,r) in grid[m].items()]
+        key = 'lambda' if m==EASE else 'L'
+        candidates = [dict(method=m,precision=p,recall=r,**{key:v}) for v,(p,r) in grid[m].items()]
         if select(candidates,m,choices)!=selected[m]:
             raise ValueError(f'{m} 选参结果与验证集不一致')
     return grid
 
 
-def tune(train, validation, shape, out):
-    # 选参仍按原编号进行，去重仅改变冻结方案的最终榜单。
-    model = Recommender((r[:3] for r in train),shape,aliases={})
+def validation_grids(rows, plan):
+    methods_for(plan)
+    names = SPLITS if plan['source']==INDEPENDENT else ('ua',)
+    groups = {ds:[] for ds in names}
+    for row in rows:
+        if row['dataset'] not in groups:
+            raise ValueError('验证表出现未知划分')
+        groups[row['dataset']].append(row)
+    return {ds:validation_grid(group,split_plan(plan,ds)['profiles']['selected'],ds)
+            for ds,group in groups.items()}
+
+
+def partition_record(train,validation,test):
+    """按用户、影片键检查三者互斥。记录摘要供原包复算，不分发评分。"""
+    used = set()
+    record = {}
+    for key,rows in [('train',train),('validation',validation),('test',test)]:
+        pairs = {r[:2] for r in rows}
+        if not pairs or len(pairs)!=len(rows) or used.intersection(pairs):
+            raise ValueError('选参训练、验证、测试记录重复、重叠或为空')
+        used.update(pairs)
+        payload = ''.join(f'{u},{m}\n' for u,m in sorted(pairs))
+        record[key] = dict(rows=len(pairs),keys_sha256=hashlib.sha256(payload.encode()).hexdigest())
+    return record
+
+
+def tune(dataset, train, validation, shape):
+    # 新批次验证和测试统一按电影实体过滤，旧批次复用冻结方案时不重选。
+    model = Recommender((r[:3] for r in train),shape)
     truth = holdout(validation,shape[0])
     rows = []
     for method in METHODS:
         for neighbors in ((0,) if method==POPULAR else GRID):
             summary, *_ = score(model,method,neighbors,truth,len(validation))
-            rows.append(dict(dataset='ua',split='V',**summary))
-    write_rows(out/'validation.csv',rows)
+            rows.append(dict(dataset=dataset,split='V',**summary,**{'lambda':''}))
+    for reg in EASE_GRID:
+        summary, *_ = score(model,EASE,reg,truth,len(validation))
+        rows.append(dict(dataset=dataset,split='V',**summary,**{'lambda':reg}))
     fixed = {m:(0 if m==POPULAR else 10) for m in METHODS}
     selected = {POPULAR:0}
     for method in METHODS[1:]:
         selected[method] = select(rows,method,GRID)
-    plan = dict(source='ua.validation', seed=42, K=K, positive_at=4,
-                rule=['recall desc','precision desc','L asc'],
-                original_grid=NEIGHBORS, original_itemcf=select(rows,ITEM,NEIGHBORS), grid=GRID,
-                profiles={'fixed10':fixed,'selected':selected},
+    fixed[EASE] = selected[EASE] = select(rows,EASE,EASE_GRID)
+    return rows,dict(source=dataset+'.validation',original_itemcf=select(rows,ITEM,NEIGHBORS),
+                     profiles={'fixed10':fixed,'selected':selected})
+
+
+def freeze(partitions, shape, out):
+    rows,plans = [],{}
+    for ds in SPLITS:
+        train,validation,test = partitions[ds]
+        record = partition_record(train,validation,test)
+        grid,part = tune(ds,train,validation,shape)
+        rows.extend(grid)
+        plans[ds] = dict(**part,partition=record)
+        print('已冻结验证集参数',ds,part['profiles']['selected'],flush=True)
+    write_rows(out/'validation.csv',rows)
+    plan = dict(source=INDEPENDENT,datasets=plans,seed=42,K=K,positive_at=4,
+                ease_grid=list(EASE_GRID),validation_postprocess=POSTPROCESS,
+                rule=['recall desc','precision desc','parameter asc'],
+                original_grid=NEIGHBORS,grid=GRID,
                 validation_sha256=hashlib.sha256((out/'validation.csv').read_bytes()).hexdigest())
+    validation_grids(rows,plan)
     write_json(out/'selection.json',plan)
-    print('已冻结验证集参数', selected, flush=True)
 
 
 def breakdown(records):
@@ -129,24 +229,28 @@ def test_split(name, train, test, shape, plan, out, reference=None):
     with (out/f'{name}_recommendations.csv').open('w',encoding='utf8',newline='') as rec_file, \
          (out/f'{name}_users.csv').open('w',encoding='utf8',newline='') as user_file:
         rec = csv.writer(rec_file)
-        rec.writerow(['profile','method','L','user_id','rank','movie_id','score','is_fallback','hit'])
+        methods = methods_for(plan)
+        extra = ['lambda'] if EASE in methods else []
+        rec.writerow(['profile','method','L','user_id','rank','movie_id','score','is_fallback','hit',*extra])
         writer = None
-        for profile,params in plan['profiles'].items():
-            for method in METHODS:
-                L = params[method]
-                if (method,L) not in cache:
-                    cache[method,L] = score(model,method,L,truth,len(test))
-                stats, lists, pads, details = cache[method,L]
+        for profile,params in split_plan(plan,name)['profiles'].items():
+            for method in methods:
+                value = params[method]
+                param = {'lambda':value if method==EASE else ''} if extra else {}
+                L = 0 if method==EASE else value
+                if (method,value) not in cache:
+                    cache[method,value] = score(model,method,value,truth,len(test))
+                stats, lists, pads, details = cache[method,value]
                 if method == POPULAR and reference and profile=='fixed10':
                     check_reference(reference,lists)
                 baseline = cache[POPULAR,0][3]
-                key = dict(dataset=name, profile=profile, method=method, L=L)
-                summaries.append(dict(dataset=name,profile=profile,**stats))
+                key = dict(dataset=name, profile=profile, method=method, L=L, **param)
+                summaries.append(dict(dataset=name,profile=profile,**stats,**param))
                 records = []
                 for u,items in enumerate(lists,1):
                     for rank,(movie,value) in enumerate(items,1):
                         is_pad = rank > len(items)-pads[u-1]
-                        rec.writerow((profile,method,L,u,rank,movie,value,int(is_pad),int(movie in truth[u])))
+                        rec.writerow((profile,method,L,u,rank,movie,value,int(is_pad),int(movie in truth[u]),*param.values()))
                     relevant,hits,p,r,ndcg = details.get(u,(0,0,None,None,None))
                     base_hits = baseline[u][1] if relevant else 0
                     row = dict(**key,user_id=u,history=int(lengths[u-1]),likes=int(likes[u-1]),
@@ -167,18 +271,16 @@ def reuse_plan(source, out):
     folder = result_source(source)
     meta = verify_batch(folder,required=True)
     if 'models' not in meta or 'splits' not in meta:
-        raise ValueError('复用参数需要完整的四模型批次')
+        raise ValueError('复用参数需要完整的模型批次')
     selection = (folder/'selection.json').read_bytes()
     validation = (folder/'validation.csv').read_bytes()
     plan = json.loads(selection)
     if (json.loads((folder/'clean.json').read_bytes())['sha256']!=SHA
             or hashlib.sha256(selection).hexdigest()!=meta['splits']['selection_sha256']
             or hashlib.sha256(validation).hexdigest()!=plan['validation_sha256']
-            or (plan['source'],plan['seed'],plan['K'],plan['positive_at'])!=('ua.validation',42,K,4)
-            or set(plan['profiles'])!={'fixed10','selected'}
-            or plan['profiles']['fixed10']!={m:0 if m==POPULAR else 10 for m in METHODS}):
+            or set(meta['models'])!=set(methods_for(plan))):
         raise ValueError('原批次的数据或冻结参数不匹配')
-    validation_grid(csv.DictReader(validation.decode('utf8').splitlines()),plan['profiles']['selected'])
+    validation_grids(csv.DictReader(validation.decode('utf8').splitlines()),plan)
     (out/'selection.json').write_bytes(selection)
     (out/'validation.csv').write_bytes(validation)
     print('沿用原验证集与冻结参数',folder,flush=True)
@@ -195,14 +297,6 @@ def evaluate_models(work, archive, *, reuse=False):
     with (data/'split.csv').open(encoding='utf8') as f:
         parts = {(int(r['user_id']),int(r['movie_id'])):r['part'] for r in csv.DictReader(f)}
     a,v,t = ([r for r in rows if parts[r[:2]]==part] for part in 'AVT')
-    if not reuse:
-        tune(a,v,shape,out)
-    plan_path = out/'selection.json'
-    frozen = plan_path.read_bytes()
-    plan = json.loads(frozen)
-    results, groups, examples = test_split('ua',a+v,t,shape,plan,out,data/'c_top.csv')
-
-    # 仅在方案冻结后读取第二套划分，ub 不触发调参。
     if hashlib.sha256(archive.read_bytes()).hexdigest()!=SHA:
         raise ValueError('复核前源数据摘要发生变化')
     with zipfile.ZipFile(archive) as z:
@@ -211,13 +305,24 @@ def evaluate_models(work, archive, *, reuse=False):
     validate_split(rows,ub_base,ub_test,set(range(1,shape[0]+1)),label='ub')
     if {r[:2] for r in t}.intersection(r[:2] for r in ub_test):
         raise ValueError('ua 与 ub 测试记录重叠')
+    partitions = {'ua':(a,v,t),'ub':(*validation_split(ub_base),ub_test)}
+    if not reuse:
+        freeze(partitions,shape,out)
+    plan_path = out/'selection.json'
+    frozen = plan_path.read_bytes()
+    plan = json.loads(frozen)
+    for name,parts_for_split in partitions.items():
+        record = partition_record(*parts_for_split)
+        if plan['source']==INDEPENDENT and split_plan(plan,name)['partition']!=record:
+            raise ValueError(f'{name} 的选参划分与原始记录不一致')
+    results, groups, examples = test_split('ua',a+v,t,shape,plan,out,data/'c_top.csv')
     if plan_path.read_bytes()!=frozen:
         raise RuntimeError('选参记录发生变化，终止复核')
-    second, bands, losses = test_split('ub',ub_base,ub_test,shape,json.loads(frozen),out)
+    second, bands, losses = test_split('ub',ub_base,ub_test,shape,plan,out)
     write_rows(out/'metrics.csv',results+second)
     write_rows(out/'groups.csv',groups+bands)
     write_json(out/'counterexamples.json',examples+losses)
-    return dict(validation_train=len(a), validation=len(v), ua_base=len(a)+len(v), ua_test=len(t),
+    return dict(selection_source=plan['source'],validation_train=len(a), validation=len(v), ua_base=len(a)+len(v), ua_test=len(t),
                 ub_base=len(ub_base), ub_test=len(ub_test), test_overlap=0,
                 selection_sha256=hashlib.sha256(frozen).hexdigest())
 
@@ -250,8 +355,9 @@ def run(program, build, destination, *, structures_only=False, frozen_from=None)
             lists,_ = model.recommend(POPULAR,0,K)
             check_reference(work/'data/c_top.csv',lists)
         else:
-            info.update(models={m:2 for m in METHODS},selection_reused=frozen_from is not None,
-                        splits=evaluate_models(work,archive,reuse=frozen_from is not None))
+            splits = evaluate_models(work,archive,reuse=frozen_from is not None)
+            methods = methods_for(json.loads((out/'selection.json').read_bytes()))
+            info.update(models={m:2 for m in methods},selection_reused=frozen_from is not None,splits=splits)
         # 保留已核验的榜单，独立模型可以直接复用这个批次，无需保留原始评分。
         reference = (work/'data/c_top.csv').read_bytes()
         (out/'data').mkdir()

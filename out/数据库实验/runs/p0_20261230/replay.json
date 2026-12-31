@@ -1,0 +1,27 @@
+{
+  "working_directory": "out/数据库实验",
+  "full": "python3 -B experiments/suite.py --mode full --output runs/replay_p0",
+  "current": {
+    "M1": "python3 -B experiments/evaluation/run.py --mode full",
+    "M2": "python3 -B experiments/alternatives/run.py --mode full --input runs/p0_20261230/lab/M1",
+    "C1": "python3 -B experiments/dynamic_c/run.py --mode full",
+    "C2": "python3 -B experiments/topk_c/run.py --mode full --input runs/p0_20261230/lab/C1",
+    "F1": "python3 -B experiments/filtered_topk/run.py --mode full",
+    "D1": "python3 -B experiments/db_index/run.py --mode full",
+    "D2": "python3 -B experiments/db_tx/run.py --mode full",
+    "W": "python3 -B experiments/lab_export/run.py --mode full --input runs/p0_20261230/lab/M1 --input runs/p0_20261230/lab/M2 --input runs/p0_20261230/lab/C1 --input runs/p0_20261230/lab/C2 --input runs/p0_20261230/lab/F1 --input runs/p0_20261230/lab/D1 --input runs/p0_20261230/lab/D2",
+    "Q": "python3 -B experiments/acceptance/run.py --mode full --input runs/p0_20261230/lab/M1 --input runs/p0_20261230/lab/M2 --input runs/p0_20261230/lab/C1 --input runs/p0_20261230/lab/C2 --input runs/p0_20261230/lab/F1 --input runs/p0_20261230/lab/D1 --input runs/p0_20261230/lab/D2 --input runs/p0_20261230/lab/W"
+  },
+  "historical_paths": {
+    "M1": "python3 -B experiments/evaluation/run.py --mode full",
+    "M2": "python3 -B experiments/alternatives/run.py --mode full --input runs/independent_20261229/lab/M1",
+    "C1": "python3 -B experiments/dynamic_c/run.py --mode full",
+    "C2": "python3 -B experiments/topk_c/run.py --mode full --input runs/independent_20261229/lab/C1",
+    "F1": "python3 -B experiments/filtered_topk/run.py --mode full",
+    "D1": "python3 -B experiments/db_index/run.py --mode full",
+    "D2": "python3 -B experiments/db_tx/run.py --mode full",
+    "W": "python3 -B experiments/lab_export/run.py --mode full --input runs/independent_20261229/lab/M1 --input runs/independent_20261229/lab/M2 --input runs/independent_20261229/lab/C1 --input runs/independent_20261229/lab/C2 --input runs/independent_20261229/lab/F1 --input runs/independent_20261229/lab/D1 --input runs/independent_20261229/lab/D2",
+    "Q": "python3 -B experiments/acceptance/run.py --mode full --input runs/independent_20261229/lab/M1 --input runs/independent_20261229/lab/M2 --input runs/independent_20261229/lab/C1 --input runs/independent_20261229/lab/C2 --input runs/independent_20261229/lab/F1 --input runs/independent_20261229/lab/D1 --input runs/independent_20261229/lab/D2 --input runs/independent_20261229/lab/W"
+  },
+  "note": "full 在新目录中依次复跑全部任务，目录已存在时请另取名字。current 使用本次已核验的上游结果单独复跑，各命令默认另存。historical_paths 仅供比对历史路径，需要对应版本的源码。网页读取 web/lab/current_snapshot.js，复跑时不会自动改写该文件。"
+}

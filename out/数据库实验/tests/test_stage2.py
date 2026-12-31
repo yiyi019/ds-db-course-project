@@ -5,6 +5,7 @@ from itertools import groupby
 import json
 import math
 import os
+import random
 from pathlib import Path
 from statistics import mean, median
 import sys
@@ -19,8 +20,8 @@ sys.path.insert(0,str(ROOT/'src'))
 sys.path.insert(0,str(ROOT/'experiments'))
 import benchmarks
 import rating_weights
-from prepare import prepare, result_source, POSTPROCESS, MOVIE_ALIASES, movie_aliases
-from model import POPULAR, ITEM, IUF, WEIGHTED, METHODS, Recommender
+from prepare import prepare, model_source, result_source, POSTPROCESS, MOVIE_ALIASES, movie_aliases
+from model import POPULAR, ITEM, IUF, WEIGHTED, METHODS, EASE, EASE_GRID, Recommender
 import stage2
 
 
@@ -233,12 +234,11 @@ class RatingWeightTests(unittest.TestCase):
 class ExperimentTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.out = result_source(os.environ.get('T1_STAGE2_DIR'))
-        if not cls.out.is_dir() and 'T1_STAGE2_DIR' not in os.environ:
-            raise unittest.SkipTest('尚未生成第二阶段实测结果，请先运行 src/run.py --stage2')
+        cls.out = model_source(os.environ.get('T1_STAGE2_DIR'))
         cls.plan = json.loads((cls.out/'selection.json').read_text(encoding='utf8'))
         cls.dedup = json.loads((cls.out/'clean.json').read_bytes()).get('postprocess')==POSTPROCESS
         cls.metrics = read_csv(cls.out/'metrics.csv')
+        cls.methods = stage2.methods_for(cls.plan)
 
     def test_reuse_frozen_plan_only_from_verified_batch(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -275,23 +275,66 @@ class ExperimentTests(unittest.TestCase):
         run = json.loads((self.out/'run.json').read_text(encoding='utf8'))
         self.assertEqual(plan['validation_sha256'],digest(self.out/'validation.csv'))
         self.assertEqual(run['splits']['selection_sha256'],digest(self.out/'selection.json'))
-        self.assertEqual(len(rows),34)
-        self.assertEqual(plan['original_itemcf'],10)
-        self.assertTrue(all((r['dataset'],r['split'],r['train_rows'],r['eval_rows'],r['users'])
-                            ==('ua','V','72456','18114','912') for r in rows))
-        for m in METHODS[1:]:
-            subset = [r for r in rows if r['method']==m]
-            self.assertEqual(sorted(int(r['L']) for r in subset),list(stage2.GRID))
-            winner = max(subset,key=lambda r:(float(r['recall']),float(r['precision']),-int(r['L'])))
-            self.assertEqual(plan['profiles']['selected'][m],int(winner['L']))
-        self.assertEqual(len(self.metrics),16)
+        grids = stage2.validation_grids(rows,plan)
+        independent = plan['source']==stage2.INDEPENDENT
+        self.assertEqual(set(grids),{'ua','ub'} if independent else {'ua'})
+        if EASE in self.methods:
+            self.assertEqual(plan['validation_postprocess'],POSTPROCESS)
+        for ds in grids:
+            part = stage2.split_plan(plan,ds)
+            profiles = part['profiles']
+            group = [r for r in rows if r['dataset']==ds]
+            self.assertEqual(len(group),34+(len(EASE_GRID) if EASE in self.methods else 0))
+            self.assertEqual(part['original_itemcf'],10 if ds=='ua' else 80)
+            users = '912' if ds=='ua' else '910'
+            self.assertTrue(all((r['split'],r['train_rows'],r['eval_rows'],r['users'])
+                                ==('V','72456','18114',users) for r in group))
+            for m in self.methods[1:]:
+                subset = [r for r in group if r['method']==m]
+                params = EASE_GRID if m==EASE else stage2.GRID
+                self.assertEqual(sorted(map(stage2.row_param,subset)),list(params))
+                winner = max(subset,key=lambda r:(float(r['recall']),float(r['precision']),-stage2.row_param(r)))
+                self.assertEqual(profiles['selected'][m],stage2.row_param(winner))
+                if m==EASE:
+                    self.assertEqual(profiles['fixed10'][m],300)
+        self.assertEqual(len(self.metrics),4*len(self.methods))
         for r in self.metrics:
-            self.assertEqual(int(r['L']),plan['profiles'][r['profile']][r['method']])
+            profiles = stage2.split_plan(plan,r['dataset'])['profiles']
+            self.assertEqual(stage2.row_param(r),profiles[r['profile']][r['method']])
+
+    def test_independent_splits_from_original_and_wrong_plan_rejected(self):
+        source = model_source()
+        plan = json.loads((source/'selection.json').read_bytes())
+        self.assertEqual(plan['source'],stage2.INDEPENDENT)
+        archive = next(p/'ml-100k.zip' for p in (ROOT,ROOT.parent.parent) if (p/'ml-100k.zip').is_file())
+        with zipfile.ZipFile(archive) as z:
+            for ds in ('ua','ub'):
+                def pairs(role):
+                    return {tuple(map(int,r.split()[:2])) for r in z.read(f'ml-100k/{ds}.{role}').splitlines()}
+                base,test = pairs('base'),pairs('test')
+                rng = random.Random(42)
+                val = set()
+                for _,items in groupby(sorted(base),lambda k:k[0]):
+                    group = list(items)
+                    val.update(rng.sample(group,round(.2*len(group))))
+                self.assertFalse(base & test)
+                self.assertEqual([len(base-val),len(val),len(test)],[72456,18114,9430])
+                record = stage2.partition_record(base-val,val,test)
+                self.assertEqual(record,plan['datasets'][ds]['partition'])
+        rows = read_csv(source/'validation.csv')
+        self.assertRaises(ValueError,stage2.validation_grids,[r for r in rows if r['dataset']=='ua'],plan)
+        ua,ub = plan['datasets']['ua'],plan['datasets']['ub']
+        ub['profiles'] = ua['profiles']
+        self.assertRaisesRegex(ValueError,'选参结果',stage2.validation_grids,rows,plan)
+        plan['datasets']['ub'] = ua
+        self.assertRaisesRegex(ValueError,'来源',stage2.methods_for,plan)
 
     def test_fixed_baselines_and_counterexamples(self):
         expected = {POPULAR:(696,90), ITEM:(1160,394), IUF:(1296,371), WEIGHTED:(1264,407)}
         if self.dedup:
             expected = {POPULAR:(696,90), ITEM:(1158,398), IUF:(1296,367), WEIGHTED:(1260,403)}
+        if EASE in self.methods:
+            expected[EASE]=(1630,331)
         actual = {r['method']:(int(r['hits']),int(r['covered'])) for r in self.metrics
                   if r['dataset']=='ua' and r['profile']=='fixed10'}
         self.assertEqual(actual,expected)
@@ -307,7 +350,7 @@ class ExperimentTests(unittest.TestCase):
     def test_group_totals_and_tied_losses(self):
         groups = read_csv(self.out/'groups.csv')
         examples = json.loads((self.out/'counterexamples.json').read_text(encoding='utf8'))
-        self.assertEqual(len(groups),80)
+        self.assertEqual(len(groups),20*len(self.methods))
         for name in ('ua','ub'):
             users = read_csv(self.out/f'{name}_users.csv')
             for summary in [r for r in examples if r['dataset']==name]:
@@ -349,7 +392,7 @@ class ExperimentTests(unittest.TestCase):
         totals = { (r['profile'],r['method']):r for r in self.metrics if r['dataset']==name }
         user_info = {(r['profile'],r['method'],int(r['user_id'])):r
                      for r in read_csv(self.out/f'{name}_users.csv')}
-        self.assertEqual(len(user_info),8*943)
+        self.assertEqual(len(user_info),2*len(self.methods)*943)
         weights = [1/math.log2(i+2) for i in range(10)]
         with (self.out/f'{name}_recommendations.csv').open(encoding='utf8') as f:
             for key,records in groupby(csv.DictReader(f),lambda r:(r['profile'],r['method'])):
@@ -358,6 +401,7 @@ class ExperimentTests(unittest.TestCase):
                 for u,items in groupby(records,lambda r:int(r['user_id'])):
                     user = user_info.pop((*key,u))
                     row = list(items)
+                    self.assertEqual({stage2.row_param(r) for r in row+[user]}, {stage2.row_param(metric)})
                     ids = [int(r['movie_id']) for r in row]
                     self.assertEqual([int(r['rank']) for r in row],list(range(1,11)))
                     self.assertEqual(len(set(ids)),10)

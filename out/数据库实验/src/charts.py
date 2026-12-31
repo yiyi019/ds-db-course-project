@@ -16,9 +16,9 @@ from matplotlib.ticker import PercentFormatter, FuncFormatter
 
 import benchmarks
 from integrity import verify_batch
-from prepare import ROOT, POSTPROCESS, save, new_output, staged_output, result_source
-from model import NEIGHBORS, METHODS, POPULAR, WEIGHT_LABELS
-from stage2 import GRID, validation_grid
+from prepare import ROOT, POSTPROCESS, save, new_output, staged_output, result_source, model_source
+from model import NEIGHBORS, METHODS, FORMAL_METHODS, EASE, EASE_GRID, POPULAR, WEIGHT_LABELS
+from stage2 import GRID, validation_grids, row_param, methods_for, split_plan, INDEPENDENT
 
 KEYS = ('lookup_ms', 'filter_ms', 'update_ms', 'top_ms', 'bytes')
 LABELS = {'array':'顺序表', 'hash':'哈希表', 'sorted':'有序表', 'indexed':'用户索引',
@@ -81,22 +81,23 @@ def summarize(rows):
 
 
 def grouped_metrics(rows):
-    """验证测试集的完整笛卡尔积。保留四种指标及每种方法自己的 L。"""
+    """验证测试集的完整笛卡尔积。近邻模型使用 L，EASE 使用 λ。"""
     groups = defaultdict(dict)
+    methods = FORMAL_METHODS if any(r['method']==EASE for r in rows) else METHODS
     for r in rows:
         key = r['dataset'],r['profile']
-        method,L = r['method'],int(r['L'])
+        method,L = r['method'],row_param(r)
         values = tuple(float(r[k]) for k in ('precision','recall','ndcg','coverage'))
-        if (method not in METHODS or method in groups[key] or int(r['K'])!=10
+        if (method not in methods or method in groups[key] or int(r['K'])!=10
                 or not all(0<=x<=1 for x in values)
-                or L not in ((0,) if method==POPULAR else (10,) if key[1]=='fixed10' else GRID)):
+                or L not in ((0,) if method==POPULAR else EASE_GRID if method==EASE else (10,) if key[1]=='fixed10' else GRID)):
             raise ValueError(f'测试指标重复或无效 {key} {method}')
         groups[key][method] = L,values
     expected = [(d,p) for d in ('ua','ub') for p in ('fixed10','selected')]
-    if set(groups)!=set(expected) or any(set(g)!=set(METHODS) for g in groups.values()):
+    if set(groups)!=set(expected) or any(set(g)!=set(methods) for g in groups.values()):
         raise ValueError('缺少划分、参数方案或模型指标')
-    if any(groups['ua','selected'][m][0]!=groups['ub','selected'][m][0] for m in METHODS):
-        raise ValueError('ua 与 ub 的冻结参数不一致')
+    if EASE in methods and any(groups[d,'fixed10'][EASE][0]!=groups[d,'selected'][EASE][0] for d in ('ua','ub')):
+        raise ValueError('同一划分的 EASE 参数必须固定')
     return {key:groups[key] for key in expected}
 
 
@@ -178,7 +179,7 @@ def validation_plot(validations):
             ax.plot(range(len(ls)), [grid[l][j] for l in ls], marker='os'[j], color=COLORS[j],
                     lw=2.2, label=label)
         ax.set_xticks(range(len(ls)), [str(l) for l in ls])
-        ax.set_xlabel('相似邻居数 L')
+        ax.set_xlabel('正则项 λ' if method==EASE else '相似邻居数 L')
         ax.set_title(method, loc='left')
         ax.yaxis.set_major_formatter(PercentFormatter(1,decimals=1))
         ax.legend(loc='lower right', bbox_to_anchor=(1,1), ncol=2, frameon=False)
@@ -235,9 +236,16 @@ def copy_page(out):
         html = page.read_text(encoding='utf8').replace('src="web/official.js"', 'src="./summary.js"')
         # 导出到独立目录后无须另带 web/。配对统计只属于正式批次。
         html = html.replace('<script src="web/paired.js"></script>', '')
+        html = html.replace('<script src="web/five.js"></script>', '')
+        html = html.replace('<script src="web/evidence.js"></script>', '')
+        html = html.replace('<button id="labTab">实验室</button>', '')
+        html = html.replace('<button id="labCompare">前往实验室对照</button>', '')
         html = html.replace('<a id="dbLink" href="web/database.html">数据库</a>', '')
         for tag, asset, block in [
             ('<link rel="stylesheet" href="web/studio.css">', 'studio.css', 'style'),
+            ('<script src="web/ease.js"></script>', 'ease.js', 'script'),
+            ('<script src="web/titles.js"></script>', 'titles.js', 'script'),
+            ('<script src="web/discover.js"></script>', 'discover.js', 'script'),
             ('<script src="web/studio.js"></script>', 'studio.js', 'script'),
         ]:
             if tag in html:
@@ -251,14 +259,14 @@ def study_snapshot(source, groups, *, official=False):
     rows = read(source/'metrics.csv')
     tests = grouped_metrics(rows)
     selected = {m:L for m,(L,_) in tests['ua','selected'].items()}
-    validation = validation_grid(read(source/'validation.csv'),selected)
     plan = json.loads((source/'selection.json').read_bytes())
+    validation = validation_grids(read(source/'validation.csv'),plan)
     records = {}
     for row in rows:
         key = row['dataset'],row['profile']
         method = row['method']
         L,values = tests[key][method]
-        if plan['profiles'][key[1]][method]!=L:
+        if split_plan(plan,key[0])['profiles'][key[1]][method]!=L:
             raise ValueError(f'选参文件与测试指标不匹配 {key} {method}')
         users,total,hits,covered = (int(row[k]) for k in ('users','total_users','hits','covered'))
         if not (0<users<=total and 0<=hits<=10*users and 0<=covered<=1682):
@@ -268,12 +276,21 @@ def study_snapshot(source, groups, *, official=False):
         records[key,method] = dict(method=method,L=L,hits=hits,users=users,total=total,
                                    covered=covered,precision=values[0],recall=values[1],
                                    ndcg=values[2],coverage=values[3])
-    models = {f'{d}_{p}':[records[(d,p),m] for m in METHODS] for d,p in tests}
+        if method==EASE:
+            records[key,method].update(L=0,**{'lambda':L})
+    methods = methods_for(plan)
+    if set(methods)!=set(selected):
+        raise ValueError('选参文件与测试模型不匹配')
+    models = {f'{d}_{p}':[records[(d,p),m] for m in methods] for d,p in tests}
     for group in models.values():
         if len({(r['users'],r['total']) for r in group})!=1:
             raise ValueError('同一对照组的评估人数不一致')
     snapshot = dict(kind='stage2',batch=source.parent.name if official else uuid.uuid4().hex,
                     official=official,models=models,timing=groups)
+    if EASE in methods:
+        snapshot['easeLambda'] = selected[EASE]
+        if plan['source']==INDEPENDENT:
+            snapshot['lambdas'] = {d:tests[d,'selected'][EASE][0] for d in ('ua','ub')}
     if (source/'clean.json').is_file() and json.loads((source/'clean.json').read_bytes()).get('postprocess')==POSTPROCESS:
         snapshot['postprocess']=POSTPROCESS
     return snapshot,tests,validation
@@ -281,6 +298,16 @@ def study_snapshot(source, groups, *, official=False):
 
 def summary_script(snapshot):
     return 'window.movieLabResults = ' + json.dumps(snapshot,allow_nan=False) + ';\n'
+
+
+def five_script(source):
+    """从整批五模型指标生成首页摘要，历史图表和配对统计继续读原批次。"""
+    verify_batch(source,required=True)
+    snapshot,_,_ = study_snapshot(source,summarize(read(source/'bench.csv')))
+    if 'easeLambda' not in snapshot:
+        raise ValueError('需要五模型批次')
+    snapshot['batch'] = source.parent.name if source.name=='stage2' else source.name
+    return summary_script(snapshot).replace('window.movieLabResults = ', 'window.movieLabFive = ', 1)
 
 
 def official_script():
@@ -343,14 +370,16 @@ def modern(source,out,groups):
     if any((source/name).is_file() for name in ('metrics.csv','validation.csv','selection.json')):
         snapshot,tests,validation = study_snapshot(source,groups)
         (out/'summary.js').write_text(summary_script(snapshot),encoding='utf8')
-        finish(validation_plot(validation),out/'validation.png')
+        for dataset,values in validation.items():
+            name = 'validation_'+dataset if len(validation)>1 else 'validation'
+            finish(validation_plot(values),out/(name+'.png'))
         for (dataset,profile),methods in tests.items():
             series = {}
-            for m in METHODS:
+            for m in FORMAL_METHODS if EASE in methods else METHODS:
                 L,values = methods[m]
                 label = LABELS.get(m,m)
-                series[f'{label} L={L}' if L else label] = values
-            title = '固定 L=10' if profile=='fixed10' else '验证集选参'
+                series[f'{label} λ={L}' if m==EASE else f'{label} L={L}' if L else label] = values
+            title = '近邻模型固定 L=10' if profile=='fixed10' else '验证集选参'
             bars(out/f'test_{dataset}_{profile}.png',
                  ['Precision@10','Recall@10','NDCG@10','Coverage@10'],series,True,
                  f'{dataset} 测试集　{title}')
@@ -387,10 +416,10 @@ def export(source,target):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='读取基线、四结构或四模型实验，并将统计和图表另存到新目录')
+    parser = argparse.ArgumentParser(description='读取基线、四结构或多模型实验，并将统计和图表另存到新目录')
     parser.add_argument('--input',type=Path,help='批次根目录或已生成的实验目录，默认使用正式批次的 stage2')
     parser.add_argument('--output',type=Path)
     args = parser.parse_args()
-    source = result_source(args.input)
+    source = model_source(args.input)
     print('绘图输入',source)
     export(source,args.output or new_output('charts'))

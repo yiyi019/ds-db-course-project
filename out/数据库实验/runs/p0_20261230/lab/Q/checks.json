@@ -1,0 +1,13 @@
+{
+  "recomputed": "PASS",
+  "tampering": "PASS",
+  "web": "PASS lab: desktop, mobile, keyboard, offline, missing data, scenarios=91",
+  "windows": "BLOCKED: SQL Server scenarios 05/06/07 not run",
+  "official_batch": "independent_20261229",
+  "official_files": 124,
+  "historical_batch": "final_20261223",
+  "historical_files": 55,
+  "baseline": "runs/final_20261223/baseline",
+  "index_seed_rows": 47150,
+  "installed_snapshot_matches": true
+}

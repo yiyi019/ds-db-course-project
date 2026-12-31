@@ -1,0 +1,43 @@
+{
+  "grid": [
+    1,
+    3,
+    5,
+    7,
+    10,
+    15,
+    20,
+    40,
+    80,
+    150,
+    300
+  ],
+  "fixed": 10,
+  "datasets": {
+    "ua": {
+      "ratio": {
+        "ItemCF": 300,
+        "ItemCF-IUF": 150,
+        "IUF-Weighted": 150
+      },
+      "repeated": {
+        "ItemCF": 300,
+        "ItemCF-IUF": 300,
+        "IUF-Weighted": 300
+      }
+    },
+    "ub": {
+      "ratio": {
+        "ItemCF": 300,
+        "ItemCF-IUF": 300,
+        "IUF-Weighted": 300
+      },
+      "repeated": {
+        "ItemCF": 300,
+        "ItemCF-IUF": 300,
+        "IUF-Weighted": 300
+      }
+    }
+  },
+  "rule": "mean recall, mean precision, smaller L"
+}

@@ -1,0 +1,8 @@
+{
+  "rankings": "PASS",
+  "aliases": "PASS",
+  "official_rows": 16,
+  "original_validation_rows": 34,
+  "pair_reference": "ItemCF-IUF L10",
+  "paired_resamples": 2000
+}
